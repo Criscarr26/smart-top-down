@@ -178,7 +178,7 @@ The GDScript simulation, AI, and training loop are checked with a short run of t
 godot --headless --path . res://game/benchmark_runner.tscn -- --quick --repeats 1 --parallel 8 --speed 60 --seed 7 --out PATH
 ```
 
-It was executed twice with the same seed on Godot 4.7.1. Both runs ended without errors, recorded 26 rows, and produced eight byte-identical files (CSV, JSON, Excel, summary, convergence curves, and genomes), which confirms that the simulation is deterministic. There are no unit tests for the GDScript code yet.
+It was executed twice with the same seed on Godot 4.7.1. Both runs ended without errors, recorded 26 rows, and produced the same results: seven files are byte-identical (CSV, JSON, summary, convergence curves, and genomes), and the Excel file has identical contents but stores the time when it was written. This confirms that the simulation is deterministic. There are no unit tests for the GDScript code yet.
 
 ## Synthetic data and simulations
 
