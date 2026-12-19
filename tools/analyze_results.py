@@ -48,7 +48,13 @@ SCENARIO_ORDER = [
     "s01_A_1v1", "s02_B_1v1", "s03_C_1v1", "s04_humano_1v1",
     "s05_A_varios", "s06_B_varios", "s07_C_varios",
     "s08_mixto_1agente", "s09_mixto_varios", "s10_humano_varios",
+    "s11_D_1v1", "s12_escolta", "s13_mixto_sanador",
 ]
+
+REQUIRED_COLUMNS = {
+    "ganador", "variable_barrida", "valor_variable", "escenario",
+    "tasa_exito", "tiempo_vida_agente_s", "dps_agente", "fitness",
+}
 
 
 def load(results_dir: Path) -> pd.DataFrame:
@@ -60,6 +66,12 @@ def load(results_dir: Path) -> pd.DataFrame:
             '  godot --headless --path . res://game/benchmark_runner.tscn -- --repeats 5'
         )
     df = pd.read_csv(csv_path)
+    missing = sorted(REQUIRED_COLUMNS.difference(df.columns))
+    if missing:
+        raise SystemExit(
+            f"CSV invalido en {csv_path}: faltan columnas requeridas: "
+            + ", ".join(missing)
+        )
     # Metrica derivada: el CSV guarda el ganador como texto.
     df["victoria_agente"] = (df["ganador"] == "agente").astype(float)
     return df
