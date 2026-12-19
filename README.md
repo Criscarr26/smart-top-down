@@ -137,10 +137,9 @@ The analyzer writes summary tables and plots into `results/`. To analyze elsewhe
 
 Sprites and sound effects are generated locally by the included scripts; they are not downloaded assets:
 
-```bash
-python tools/generate_sprites.py
-python tools/generate_sfx.py
-```
+Three layers: **simulation** (`Arena`, `Actor`, `SimPool`, deterministic and shared by game and
+benchmark), **decision** (the FSM for enemies; `NeuralNetwork` + `Thresholding` for the agent) and
+**presentation** (nothing in it exists during the benchmark).
 
 To replace an asset, keep its existing filename in `assets/`. Optional asset sources include [Kenney](https://kenney.nl/assets) (CC0) and [sfxr](https://sfxr.me) (free, no attribution required), as well as [Freesound](https://freesound.org), [OpenGameArt](https://opengameart.org), and [itch.io](https://itch.io/game-assets/free), which require checking and following each asset's attribution terms.
 
