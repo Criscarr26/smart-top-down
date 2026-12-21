@@ -193,43 +193,43 @@ const INT_COLUMNS := [
 ]
 
 
-## Excel de cuatro hojas, con estilos, listo para el informe.
+## Styled Excel workbook, ready for the report.
 func _write_xlsx() -> void:
 	var w := XlsxWriter.new()
-	_add_sheet(w, "Datos", _recorder.rows)
-	_add_sheet(w, "Resumen por escenario", BenchmarkTables.per_scenario(_recorder.rows))
-	_add_sheet(w, "Efecto de variables", BenchmarkTables.per_variable(_recorder.rows))
+	_add_sheet(w, "Data", _recorder.rows)
+	_add_sheet(w, "Summary per scenario", BenchmarkTables.per_scenario(_recorder.rows))
+	_add_sheet(w, "Variable effects", BenchmarkTables.per_variable(_recorder.rows))
 
-	# Hoja 4: la tabla cruzada escenario x configuracion.
+	# Sheet 4: the scenario x configuration cross table.
 	var cross := BenchmarkTables.scenario_by_variable(_recorder.rows, "tasa_exito")
 	var cross_fmt: Array = [XlsxWriter.FMT_TEXT]
 	for i in range(1, (cross[0] as Array).size()):
 		cross_fmt.append(XlsxWriter.FMT_PERCENT)
-	w.add_sheet("Escenario x variable", cross[0], cross[1], cross_fmt)
+	w.add_sheet("Scenario x variable", cross[0], cross[1], cross_fmt)
 
-	# Hoja 5: el informe cualitativo. Va dentro del Excel y no solo suelto en un
-	# .md para que el entregable sea UN archivo: quien abra el libro encuentra
-	# ahi mismo la lectura de los numeros que acaba de ver.
+	# Sheet 5: the qualitative report. It goes inside the workbook and not only
+	# in a separate .md so the deliverable is ONE file: whoever opens the
+	# workbook finds the reading of the numbers right there.
 	_add_qualitative_sheet(w)
 
 	if not w.save("%s/benchmark.xlsx" % out_dir):
-		push_warning("No se pudo escribir el Excel; el CSV si esta.")
+		push_warning("Could not write the Excel file; the CSV is there.")
 
 
-## Las observaciones y las limitaciones salen de QualitativeReport, la misma
-## fuente que genera el .md. Si el Excel las reprodujera por su cuenta, los dos
-## entregables podrian acabar diciendo cosas distintas de la misma corrida.
+## The observations and limitations come from QualitativeReport, the same
+## source that builds the .md. If the workbook rebuilt them on its own, the two
+## deliverables could end up saying different things about the same run.
 func _add_qualitative_sheet(w: XlsxWriter) -> void:
 	var rows: Array = []
 	for obs in QualitativeReport.observations(_recorder.rows):
-		rows.append(["Observación", str(obs)])
+		rows.append(["Observation", str(obs)])
 	for lim in QualitativeReport.limitations():
-		rows.append(["Limitación conocida", str(lim)])
+		rows.append(["Known limitation", str(lim)])
 	if rows.is_empty():
 		return
 	w.add_sheet(
-		"Cualitativo",
-		["Tipo", "Detalle"],
+		"Qualitative",
+		["Type", "Detail"],
 		rows,
 		[XlsxWriter.FMT_TEXT, XlsxWriter.FMT_WRAP],
 		[22.0, 110.0],

@@ -1,29 +1,29 @@
 class_name QualitativeReport
 extends RefCounted
-## Genera el benchmark CUALITATIVO (el analisis cualitativo) a partir de los datos
-## del cuantitativo.
+## Builds the QUALITATIVE benchmark (the qualitative analysis) from the data of
+## the quantitative one.
 ##
-## No sustituye al analisis escrito a mano: produce las observaciones que se
-## deducen directamente de los numeros ("contra el Tipo C el agente huyo mas que
-## contra el Tipo A") para que el informe parta de hechos medidos y no de
-## impresiones.
+## It does not replace the hand-written analysis: it produces the observations
+## that follow directly from the numbers ("the agent fled more against Type C
+## than against Type A") so the report starts from measured facts and not from
+## impressions.
 
 
 static func generate(rows: Array, bot_scenarios: Array = []) -> String:
 	if rows.is_empty():
-		return "# Benchmark cualitativo\n\nNo hay datos.\n"
+		return "# Qualitative benchmark\n\nNo data.\n"
 
 	var by_scenario := _group_by(rows, "escenario")
 	var lines: Array = []
-	lines.append("# Benchmark cualitativo del agente entrenado")
+	lines.append("# Qualitative benchmark of the trained agent")
 	lines.append("")
-	lines.append("Generado automaticamente a partir de %d corridas registradas." % rows.size())
+	lines.append("Generated automatically from %d recorded runs." % rows.size())
 	lines.append("")
 
-	# --- Tabla resumen por escenario -----------------------------------------
-	lines.append("## Resumen por escenario")
+	# --- Summary table per scenario ------------------------------------------
+	lines.append("## Summary per scenario")
 	lines.append("")
-	lines.append("| Escenario | Corridas | Victorias agente | Vida agente (s) | DPS agente | Tasa de exito |")
+	lines.append("| Scenario | Runs | Agent wins | Agent survival (s) | Agent DPS | Success rate |")
 	lines.append("|---|---|---|---|---|---|")
 	var ordered_ids: Array = by_scenario.keys()
 	ordered_ids.sort()
@@ -39,15 +39,15 @@ static func generate(rows: Array, bot_scenarios: Array = []) -> String:
 		])
 	lines.append("")
 
-	# --- Observaciones deducidas de los datos --------------------------------
-	lines.append("## Observaciones")
+	# --- Observations derived from the data ---------------------------------
+	lines.append("## Observations")
 	lines.append("")
 	for obs in _observations(by_scenario):
 		lines.append("- %s" % obs)
 	lines.append("")
 
-	# --- Limitaciones ---------------------------------------------------------
-	lines.append("## Limitaciones conocidas")
+	# --- Limitations ----------------------------------------------------------
+	lines.append("## Known limitations")
 	lines.append("")
 	for lim in limitations(bot_scenarios):
 		lines.append("- %s" % lim)
@@ -55,147 +55,147 @@ static func generate(rows: Array, bot_scenarios: Array = []) -> String:
 	return "\n".join(lines)
 
 
-## Observaciones deducidas de los datos, como lista.
+## Observations derived from the data, as a list.
 ##
-## Publica para que el Excel y el informe en Markdown salgan de la MISMA fuente.
-## Si el Excel reprodujera el texto por su cuenta, los dos entregables podrian
-## acabar diciendo cosas distintas sobre la misma corrida.
+## Public so the Excel file and the Markdown report come from the SAME source.
+## If the Excel file rebuilt the text on its own, the two deliverables could end
+## up saying different things about the same run.
 static func observations(rows: Array) -> Array:
 	if rows.is_empty():
 		return []
 	return _observations(_group_by(rows, "escenario"))
 
 
-## Limitaciones metodologicas, como lista.
+## Methodological limitations, as a list.
 static func limitations(bot_scenarios: Array = []) -> Array:
 	var ids: Array = bot_scenarios if not bot_scenarios.is_empty() \
 			else ScenarioCatalog.bot_substituted_ids()
 	return [
-		"Los escenarios con \"jugador humano\" (%s) se corrieron contra el bot " % ", ".join(ids)
-			+ "sustituto `ScriptedBot`, no contra una persona. Un humano no puede meterse en "
-			+ "un barrido automatizado de miles de partidas. Estos resultados miden al agente "
-			+ "frente a un oponente HUMANO-SIMULADO de reglas fijas y deben reportarse como "
-			+ "tales; complementarlos con partidas manuales contra humano real.",
-		"El barrido de variables es OFAT (una variable a la vez desde una configuracion base), "
-			+ "no factorial completo. Mide efectos marginales; no detecta interacciones entre "
-			+ "variables.",
-		"El agente recibe distancia y angulo al objetivo aunque no lo vea; la oclusion va "
-			+ "aparte en el sensor de linea de vision. Es una decision de diseno, "
-			+ "pero implica que el agente no tiene que resolver busqueda con informacion parcial.",
+		"The \"human player\" scenarios (%s) were run against the stand-in bot " % ", ".join(ids)
+			+ "`ScriptedBot`, not against a person. A human cannot take part in an "
+			+ "automated sweep of thousands of matches. These results measure the agent "
+			+ "against a SIMULATED-HUMAN opponent with fixed rules and must be reported as "
+			+ "such; complement them with manual matches against a real human.",
+		"The variable sweep is OFAT (one variable at a time from a base configuration), "
+			+ "not full factorial. It measures marginal effects; it does not detect interactions "
+			+ "between variables.",
+		"The agent receives the distance and angle to its target even when it cannot see it; "
+			+ "occlusion is handled separately by the line-of-sight sensor. It is a design decision, "
+			+ "but it means the agent does not have to solve search with partial information.",
 	]
 
 
-## Por debajo de esta fraccion de decisiones, una accion se considera anecdotica
-## y no se compara con otra: los cocientes entre numeros casi nulos disparan
-## conclusiones falsas.
+## Below this share of decisions, an action is considered anecdotal and is not
+## compared with another: ratios between near-zero numbers trigger false
+## conclusions.
 const _MIN_RELEVANT_SHARE := 0.02
 
 
 static func _observations(by_scenario: Dictionary) -> Array:
 	var obs: Array = []
 
-	# Comparacion de la tasa de huida entre tipos de enemigo.
+	# Comparing the flee rate between enemy types.
 	var flee_a := _mean_action(by_scenario, "s01_A_1v1", "Huir")
 	var flee_c := _mean_action(by_scenario, "s03_C_1v1", "Huir")
 	if flee_a >= 0.0 and flee_c >= 0.0:
-		# Comparar en proporcion cuando los dos valores son casi cero produce
-		# frases sin sentido del tipo "huyo mas del Tipo A (0%) que del Tipo C
-		# (0%)": una diferencia entre 0.4% y 0.1% es del triple en proporcion,
-		# pero no significa nada. Por debajo de este umbral no se compara.
+		# Comparing ratios when both values are near zero produces meaningless
+		# sentences such as "fled more from Type A (0%) than from Type C (0%)":
+		# a gap between 0.4% and 0.1% is threefold as a ratio, but it means
+		# nothing. Below this threshold there is no comparison.
 		if flee_a < _MIN_RELEVANT_SHARE and flee_c < _MIN_RELEVANT_SHARE:
-			obs.append("El agente practicamente no uso la huida en los duelos 1v1 "
-					+ "(%.1f%% contra el Tipo A y %.1f%% contra el Tipo C de sus decisiones): "
+			obs.append("The agent practically never fled in the 1v1 duels "
+					+ "(%.1f%% of its decisions against Type A and %.1f%% against Type C): "
 					% [flee_a * 100.0, flee_c * 100.0]
-					+ "su politica es plantarse y pelear, sin importar el tipo de rival.")
+					+ "its policy is to stand and fight, whatever the opponent type.")
 		elif flee_c > flee_a * 1.15:
-			obs.append("Contra el enemigo Tipo C el agente huyo mas que contra el Tipo A "
-					+ "(%.0f%% vs %.0f%% de sus decisiones): el kiter lo obliga a ceder "
+			obs.append("Against the Type C enemy the agent fled more than against Type A "
+					+ "(%.0f%% vs %.0f%% of its decisions): the kiter forces it to give up "
 					% [flee_c * 100.0, flee_a * 100.0]
-					+ "distancia, mientras que contra el perseguidor melee le conviene plantarse.")
+					+ "distance, while against the melee chaser it pays to stand its ground.")
 		elif flee_a > flee_c * 1.15:
-			obs.append("El agente huyo mas del Tipo A (%.0f%%) que del Tipo C (%.0f%%), "
+			obs.append("The agent fled more from Type A (%.0f%%) than from Type C (%.0f%%), "
 					% [flee_a * 100.0, flee_c * 100.0]
-					+ "lo que sugiere que aprendio a evitar el combate cuerpo a cuerpo.")
+					+ "which suggests it learned to avoid melee combat.")
 		else:
-			obs.append("La tasa de huida es similar contra Tipo A y Tipo C (%.0f%% vs %.0f%%): "
+			obs.append("The flee rate is similar against Type A and Type C (%.0f%% vs %.0f%%): "
 					% [flee_a * 100.0, flee_c * 100.0]
-					+ "el agente no diferencia su politica segun el tipo de rival.")
+					+ "the agent does not adapt its policy to the opponent type.")
 
-	# Uso de la defensa contra el Tipo B.
+	# Use of defense against Type B.
 	var defend_b := _mean_action(by_scenario, "s02_B_1v1", "Defender")
 	if defend_b >= 0.0:
 		if defend_b > 0.15:
-			obs.append("Frente al Tipo B (torreta) el agente dedico el %.0f%% de sus decisiones "
+			obs.append("Against Type B (turret) the agent spent %.0f%% of its decisions "
 					% (defend_b * 100.0)
-					+ "a defender, aprovechando el escudo contra el fuego a distancia.")
+					+ "defending, using the shield against ranged fire.")
 		else:
-			obs.append("El agente apenas uso la defensa contra el Tipo B (%.0f%%): "
+			obs.append("The agent barely used defense against Type B (%.0f%%): "
 					% (defend_b * 100.0)
-					+ "prefirio cerrar distancia antes que bloquear proyectiles.")
+					+ "it preferred closing the distance to blocking projectiles.")
 
-	# Victorias sin merito: gana pero no hace dano.
+	# Unearned wins: it wins but deals no damage.
 	#
-	# Este chequeo existe porque paso de verdad en las primeras corridas: el
-	# agente marcaba 100% de victorias contra el Tipo A con 0.0 de DPS. No
-	# estaba ganando -- el enemigo se mataba solo contra una pua mientras lo
-	# perseguia. Sin este aviso, la tabla de victorias se lee como exito del
-	# agente y la conclusion del informe seria falsa.
+	# This check exists because it really happened in the first runs: the
+	# agent scored 100% wins against Type A with 0.0 DPS. It was not winning --
+	# the enemy killed itself on a spike while chasing it. Without this
+	# warning, the win table reads as the agent's success and the report's
+	# conclusion would be false.
 	for sid in by_scenario:
 		var group: Array = by_scenario[sid]
 		var wr := _win_rate(group)
 		var dps := _mean(group, "dps_agente")
 		var kills := _mean(group, "kills_agente")
-		# El discriminador son los KILLS, no el dano por segundo.
+		# The discriminator is KILLS, not damage per second.
 		#
-		# La primera version exigia ademas dps < 1.0 y por eso se callaba en el
-		# caso real: contra el Tipo A el agente hace 4.0 de dano por segundo y
-		# aun asi mata 0.00 oponentes. Pega pero no remata; quien remata es la
-		# pua. Un agente que hiere sin matar y aun asi "gana" es exactamente el
-		# caso que hay que senalar.
+		# The first version also required dps < 1.0, and so it stayed silent in
+		# the real case: against Type A the agent deals 4.0 damage per second and
+		# still kills 0.00 opponents. It hits but does not finish; the spike
+		# does. An agent that wounds without killing and still "wins" is exactly
+		# the case to flag.
 		if wr >= 0.5 and kills < 0.25:
 			var label := str((group[0] as Dictionary).get("escenario_label", sid))
 			var oponentes: float = maxf(1.0, _mean(group, "oponentes_total"))
-			# Cuanta de esa tasa de victoria se gano rematando, y cuanta no.
+			# How much of that win rate was earned by finishing, and how much not.
 			#
-			# La version anterior afirmaba en absoluto que "esas victorias NO son
-			# suyas". Con la fisica actual eso quedo INCORRECTO: el agente si
-			# remata en una parte de los episodios. Repartir los puntos entre lo
-			# que se gano y lo que le regalo el nivel es igual de contundente y
-			# ademas es cierto.
+			# The previous version flatly stated that "those wins are NOT its
+			# own". With the current physics that became WRONG: the agent does
+			# finish in part of the episodes. Splitting the points between what it
+			# earned and what the level gave it is just as clear and is also
+			# true.
 			var propias: float = clampf(kills / oponentes, 0.0, 1.0)
 			var ajenas: float = maxf(0.0, wr - propias)
-			obs.append("AVISO en \"%s\": el agente gana el %.0f%% de las partidas pero solo "
+			obs.append("WARNING for \"%s\": the agent wins %.0f%% of the matches but only "
 					% [label, wr * 100.0]
-					+ "remata al %.0f%% de sus oponentes (%.2f de media, con %.1f de dano por "
+					+ "finishes off %.0f%% of its opponents (%.2f on average, with %.1f damage per "
 					% [propias * 100.0, kills, dps]
-					+ "segundo: pega, pero no siempre remata). Unos %.0f puntos de esa tasa de "
+					+ "second: it hits, but does not always finish). About %.0f points of that win "
 					% [ajenas * 100.0]
-					+ "victoria vienen de rivales que mueren en las puas del nivel, no de el. "
-					+ "Leer esta fila junto a la tasa de exito, nunca sola.")
+					+ "rate come from opponents that die on the level's spikes, not by its hand. "
+					+ "Read this row together with the success rate, never on its own.")
 
-	# Efecto de aumentar el numero de oponentes.
+	# Effect of increasing the number of opponents.
 	var solo := _mean_over(by_scenario, ["s01_A_1v1", "s02_B_1v1", "s03_C_1v1"], "tasa_exito")
 	var many := _mean_over(by_scenario, ["s05_A_varios", "s06_B_varios", "s07_C_varios"], "tasa_exito")
 	if solo >= 0.0 and many >= 0.0:
-		var verb := "cae" if many < solo else ("sube" if many > solo else "se mantiene")
-		obs.append("La tasa de exito %s de %.2f en los duelos 1v1 a %.2f contra varios "
+		var verb := "drops" if many < solo else ("rises" if many > solo else "stays")
+		obs.append("The success rate %s from %.2f in the 1v1 duels to %.2f against several "
 				% [verb, solo, many]
-				+ "oponentes, que es la prueba de estres del catalogo.")
+				+ "opponents, which is the stress test of the catalog.")
 
-	# Ventaja de jugar en grupo.
+	# Advantage of playing as a group.
 	var one_agent := _mean_over(by_scenario, ["s08_mixto_1agente"], "tasa_exito")
 	var many_agents := _mean_over(by_scenario, ["s09_mixto_varios"], "tasa_exito")
 	if one_agent >= 0.0 and many_agents >= 0.0:
-		var verb := "mejora" if many_agents > one_agent else "empeora"
-		obs.append("Con varios agentes contra el grupo mixto la tasa de exito %s "
-				% verb + "(%.2f vs %.2f con un solo agente)." % [many_agents, one_agent])
+		var verb := "improves" if many_agents > one_agent else "worsens"
+		obs.append("With several agents against the mixed group the success rate %s "
+				% verb + "(%.2f vs %.2f with a single agent)." % [many_agents, one_agent])
 
-	# Escenario mas dificil.
+	# Hardest scenario.
 	#
-	# Varios escenarios pueden empatar a 0% de victorias, asi que quedarse con el
-	# primero que aparezca elige uno al azar y la afirmacion no se sostiene. Se
-	# desempata por TIEMPO DE VIDA del agente: entre dos escenarios que pierde
-	# siempre, el mas duro es en el que aguanta menos.
+	# Several scenarios can tie at 0% wins, so keeping the first one that shows
+	# up picks one at random and the claim does not hold. Ties are broken by the
+	# agent's SURVIVAL TIME: between two scenarios it always loses, the hardest
+	# is the one where it lasts the least.
 	var worst_id := ""
 	var worst_rate := 2.0
 	var worst_life := INF
@@ -213,16 +213,16 @@ static func _observations(by_scenario: Dictionary) -> Array:
 
 	if worst_id != "":
 		var label := str((by_scenario[worst_id][0] as Dictionary).get("escenario_label", worst_id))
-		var frase := "El escenario mas duro fue \"%s\": %.0f%% de victorias y el agente " \
+		var frase := "The hardest scenario was \"%s\": %.0f%% wins, and the agent " \
 				% [label, worst_rate * 100.0] \
-				+ "aguanta solo %.1f s de media." % worst_life
+				+ "lasts only %.1f s on average." % worst_life
 		if tied.size() > 1:
-			frase += " Hay %d escenarios empatados a ese %.0f%% de victorias; " \
+			frase += " %d scenarios are tied at that %.0f%% win rate; " \
 					% [tied.size(), worst_rate * 100.0] \
-					+ "se desempata por tiempo de vida."
+					+ "the tie is broken by survival time."
 		obs.append(frase)
 
-	# Inactividad (thresholding por umbral).
+	# Inactivity (threshold-based activation).
 	var idle_total := 0.0
 	var idle_n := 0
 	for sid in by_scenario:
@@ -230,15 +230,15 @@ static func _observations(by_scenario: Dictionary) -> Array:
 			idle_total += float((r as Dictionary).get("ticks_inactivo", 0))
 			idle_n += 1
 	if idle_n > 0 and idle_total / float(idle_n) > 60.0:
-		obs.append("El agente paso una media de %.0f ticks por episodio sin activar ninguna "
+		obs.append("The agent spent an average of %.0f ticks per episode without triggering any "
 				% (idle_total / float(idle_n))
-				+ "accion. Es sintoma de un umbral de thresholding demasiado alto: la red "
-				+ "no alcanza la confianza minima y el agente se queda inmovil.")
+				+ "action. It is a symptom of an activation threshold set too high: the network "
+				+ "does not reach the minimum confidence and the agent stands still.")
 
 	return obs
 
 
-# --- Utilidades estadisticas --------------------------------------------------
+# --- Statistical helpers -----------------------------------------------------
 
 static func _group_by(rows: Array, key: String) -> Dictionary:
 	var out := {}
@@ -281,13 +281,13 @@ static func _win_rate(group: Array) -> float:
 	return float(wins) / float(group.size())
 
 
-## Fraccion media de decisiones dedicadas a una accion en un escenario.
-## Devuelve -1 si no hay datos.
+## Mean share of decisions spent on one action in a scenario.
+## Returns -1 if there is no data.
 ##
-## Acepta las dos formas en que puede venir la mezcla de acciones: la columna
-## suelta `acc_<accion>` (la actual) y el diccionario `mezcla_acciones` (la de
-## las corridas antiguas). Sin el primer caso, el informe se quedaba mudo sobre
-## el comportamiento en cuanto se repartio la mezcla en columnas.
+## Accepts both forms the action mix can come in: the separate `acc_<action>`
+## column (the current one) and the `mezcla_acciones` dictionary (from older
+## runs). Without the first case, the report went silent about behavior as soon
+## as the mix was split into columns.
 static func _mean_action(by_scenario: Dictionary, scenario_id: String, action: String) -> float:
 	if not by_scenario.has(scenario_id):
 		return -1.0

@@ -1,16 +1,16 @@
 class_name ScenarioCatalog
 extends RefCounted
-## Los 10 escenarios de validacion base, en orden de dificultad creciente.
+## The 10 base validation scenarios, in order of increasing difficulty.
 
-## Cuantos enemigos son "varios".
+## How many enemies count as "several".
 const MANY_ENEMIES := 3
-## Cuantos agentes son "varios agentes".
+## How many agents count as "several agents".
 const MANY_AGENTS := 3
 
-## Nivel por defecto de la evaluacion. Es el de VALIDACION, no uno de los tres
-## de entrenamiento: el desempeno se mide en un nivel que el agente nunca vio;
-## evaluar en uno entrenado mediria memoria
-## del mapa en vez de politica.
+## Default evaluation level. It is the VALIDATION level, not one of the three
+## training levels: performance is measured on a level the agent never saw;
+## evaluating on a trained one would measure memory of the map instead of
+## policy.
 const DEFAULT_EVAL_LEVEL := "validation"
 
 
@@ -18,43 +18,43 @@ static func all(ga_config: GAConfig, genome: Genome,
 		level_name: String = DEFAULT_EVAL_LEVEL) -> Array:
 	var specs: Array = []
 
-	specs.append(_make("s01_A_1v1", "Un enemigo tipo A vs 1 agente",
+	specs.append(_make("s01_A_1v1", "One Type A enemy vs 1 agent",
 			ga_config, genome, level_name, [{"type": "A", "count": 1}], 1))
-	specs.append(_make("s02_B_1v1", "Un enemigo tipo B vs 1 agente",
+	specs.append(_make("s02_B_1v1", "One Type B enemy vs 1 agent",
 			ga_config, genome, level_name, [{"type": "B", "count": 1}], 1))
-	specs.append(_make("s03_C_1v1", "Un enemigo tipo C vs 1 agente",
+	specs.append(_make("s03_C_1v1", "One Type C enemy vs 1 agent",
 			ga_config, genome, level_name, [{"type": "C", "count": 1}], 1))
-	specs.append(_make("s04_humano_1v1", "Un jugador humano (bot) vs 1 agente",
+	specs.append(_make("s04_humano_1v1", "One human player (bot) vs 1 agent",
 			ga_config, genome, level_name, [], 1, ArenaSpec.Opponent.BOT))
-	specs.append(_make("s05_A_varios", "Varios enemigos tipo A vs 1 agente",
+	specs.append(_make("s05_A_varios", "Several Type A enemies vs 1 agent",
 			ga_config, genome, level_name, [{"type": "A", "count": MANY_ENEMIES}], 1))
-	specs.append(_make("s06_B_varios", "Varios enemigos tipo B vs 1 agente",
+	specs.append(_make("s06_B_varios", "Several Type B enemies vs 1 agent",
 			ga_config, genome, level_name, [{"type": "B", "count": MANY_ENEMIES}], 1))
-	specs.append(_make("s07_C_varios", "Varios enemigos tipo C vs 1 agente",
+	specs.append(_make("s07_C_varios", "Several Type C enemies vs 1 agent",
 			ga_config, genome, level_name, [{"type": "C", "count": MANY_ENEMIES}], 1))
-	specs.append(_make("s08_mixto_1agente", "Varios de todos los enemigos vs 1 agente",
+	specs.append(_make("s08_mixto_1agente", "Several of every enemy vs 1 agent",
 			ga_config, genome, level_name,
 			[{"type": "A", "count": 2}, {"type": "B", "count": 2}, {"type": "C", "count": 2}], 1))
-	specs.append(_make("s09_mixto_varios", "Varios de todos los enemigos vs varios agentes",
+	specs.append(_make("s09_mixto_varios", "Several of every enemy vs several agents",
 			ga_config, genome, level_name,
 			[{"type": "A", "count": 2}, {"type": "B", "count": 2}, {"type": "C", "count": 2}],
 			MANY_AGENTS))
-	specs.append(_make("s10_humano_varios", "Un jugador humano (bot) vs varios agentes",
+	specs.append(_make("s10_humano_varios", "One human player (bot) vs several agents",
 			ga_config, genome, level_name, [], MANY_AGENTS, ArenaSpec.Opponent.BOT))
 
-	# --- Escenarios con el Tipo D (sanador) ---------------------------------
-	# Van DESPUES de los diez base y no los sustituyen: s01-s10 son los que
-	# exige el catalogo de escenarios y renumerarlos romperia la comparabilidad
-	# con las corridas anteriores. Estos tres miden algo que los otros no pueden: si el agente
-	# aprende a PRIORIZAR. Mientras el sanador viva, el dano hecho al
-	# perseguidor se deshace, asi que matar en el orden equivocado se parece
-	# mucho a no hacer nada.
-	specs.append(_make("s11_D_1v1", "Un enemigo tipo D (sanador) vs 1 agente",
+	# --- Scenarios with Type D (healer) -------------------------------------
+	# They come AFTER the ten base scenarios and do not replace them: s01-s10
+	# are the ones the scenario catalog requires, and renumbering them would
+	# break comparability with earlier runs. These three measure something the
+	# others cannot: whether the agent learns to PRIORITIZE. While the healer
+	# lives, damage dealt to the chaser is undone, so killing in the wrong
+	# order looks a lot like doing nothing.
+	specs.append(_make("s11_D_1v1", "One Type D enemy (healer) vs 1 agent",
 			ga_config, genome, level_name, [{"type": "D", "count": 1}], 1))
-	specs.append(_make("s12_escolta", "Dos tipo A escoltados por un sanador vs 1 agente",
+	specs.append(_make("s12_escolta", "Two Type A escorted by a healer vs 1 agent",
 			ga_config, genome, level_name,
 			[{"type": "A", "count": 2}, {"type": "D", "count": 1}], 1))
-	specs.append(_make("s13_mixto_sanador", "Uno de cada tipo, sanador incluido, vs 1 agente",
+	specs.append(_make("s13_mixto_sanador", "One of each type, healer included, vs 1 agent",
 			ga_config, genome, level_name,
 			[{"type": "A", "count": 2}, {"type": "B", "count": 1},
 			{"type": "C", "count": 1}, {"type": "D", "count": 1}], 1))
@@ -77,7 +77,7 @@ static func _make(id: String, label: String, ga_config: GAConfig, genome: Genome
 	return s
 
 
-## Escenarios que usan el bot sustituto del humano. Se listan aparte para poder
-## marcarlos en el informe como "oponente humano SIMULADO".
+## Scenarios that use the bot standing in for the human. They are listed
+## separately so the report can mark them as "SIMULATED human opponent".
 static func bot_substituted_ids() -> Array:
 	return ["s04_humano_1v1", "s10_humano_varios"]
