@@ -1,15 +1,15 @@
 class_name MetricsRecorder
 extends RefCounted
-## Acumula filas de resultados y las escribe a CSV y JSON.
+## Accumulates result rows and writes them to CSV and JSON.
 ##
-## Regla del harness: NADA se registra
-## solo por consola. Cada corrida acaba en un archivo estructurado con su
-## escenario, su configuracion completa y sus 4 metricas, listo para pandas o
-## Excel sin post-proceso manual.
+## Harness rule: NOTHING is recorded
+## only to the console. Every run ends in a structured file with its
+## scenario, its full configuration and its 4 metrics, ready for pandas or
+## Excel without manual post-processing.
 
 var rows: Array = []
-## Orden de columnas: primera aparicion. Mantiene el CSV legible en vez de
-## alfabetico, que separaria las metricas de su contexto.
+## Column order: first appearance. It keeps the CSV readable instead of
+## alphabetical, which would separate the metrics from their context.
 var _columns: Array = []
 
 
@@ -29,9 +29,9 @@ func clear() -> void:
 	_columns.clear()
 
 
-## Sustituye las filas por otras ya transformadas, recalculando las columnas.
-## Lo usa el runner para repartir la mezcla de acciones en columnas sueltas
-## antes de escribir, de modo que CSV, JSON y Excel salgan con la misma forma.
+## Replaces the rows with already transformed ones, recomputing the columns.
+## The runner uses it to split the action mix into separate columns
+## before writing, so CSV, JSON and Excel come out with the same shape.
 func replace_rows(new_rows: Array) -> void:
 	clear()
 	for r in new_rows:
@@ -42,7 +42,7 @@ func save_csv(path: String) -> bool:
 	_ensure_dir(path)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
-		push_error("MetricsRecorder: no se pudo escribir %s (%s)"
+		push_error("MetricsRecorder: could not write %s (%s)"
 				% [path, error_string(FileAccess.get_open_error())])
 		return false
 	f.store_line(",".join(_columns.map(func(c: String) -> String: return _escape(c))))
@@ -59,20 +59,20 @@ func save_json(path: String) -> bool:
 	_ensure_dir(path)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
-		push_error("MetricsRecorder: no se pudo escribir %s" % path)
+		push_error("MetricsRecorder: could not write %s" % path)
 		return false
 	f.store_string(JSON.stringify(rows, "  "))
 	f.close()
 	return true
 
 
-## Guarda un array de diccionarios arbitrario (curvas de convergencia, resumen
-## por etapa, genoma...).
+## Saves an arbitrary array of dictionaries (convergence curves, summary
+## per stage, genome...).
 static func save_rows(path: String, data: Variant) -> bool:
 	_ensure_dir_static(path)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
-		push_error("MetricsRecorder: no se pudo escribir %s" % path)
+		push_error("MetricsRecorder: could not write %s" % path)
 		return false
 	f.store_string(JSON.stringify(data, "  "))
 	f.close()
@@ -83,7 +83,7 @@ static func save_text(path: String, text: String) -> bool:
 	_ensure_dir_static(path)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
-		push_error("MetricsRecorder: no se pudo escribir %s" % path)
+		push_error("MetricsRecorder: could not write %s" % path)
 		return false
 	f.store_string(text)
 	f.close()
@@ -103,8 +103,8 @@ static func _ensure_dir_static(path: String) -> void:
 static func _stringify(value: Variant) -> String:
 	match typeof(value):
 		TYPE_FLOAT:
-			# 4 decimales: suficiente para las metricas y evita que el CSV se
-			# llene de ruido de coma flotante.
+			# 4 decimals: enough for the metrics and it keeps the CSV from
+			# filling with floating-point noise.
 			return "%.4f" % (value as float)
 		TYPE_DICTIONARY, TYPE_ARRAY:
 			return JSON.stringify(value)

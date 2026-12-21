@@ -1,18 +1,18 @@
 class_name LevelData
 extends RefCounted
-## Definicion de un nivel a partir de un mapa ASCII.
+## Definition of a level from an ASCII map.
 ##
-## Se eligio ASCII en vez de TileMap por una razon concreta del proyecto: el
-## benchmark construye y destruye decenas de arenas por segundo en headless, y
-## un mapa ASCII se parsea sin tocar disco ni instanciar recursos. Ademas es la
-## misma fuente de verdad para las dos representaciones que exige la spec (grid
-## logico para A* y colisiones fisicas para el movimiento), asi que no pueden
-## desincronizarse.
+## ASCII was chosen over TileMap for a concrete project reason: the
+## benchmark builds and destroys dozens of arenas per second in headless mode, and
+## an ASCII map is parsed without touching disk or instancing resources. It is also the
+## same source of truth for the two representations the spec requires (logical
+## grid for A* and physical collisions for movement), so they cannot
+## fall out of sync.
 ##
-## Leyenda:
-##   #  pared solida          ^  pua (mata al contacto)
-##   .  suelo transitable     +  pocion de curacion
-##   P  aparicion del jugador  E  aparicion de enemigo
+## Legend:
+##   #  solid wall            ^  spike (kills on contact)
+##   .  walkable floor        +  healing potion
+##   P  player spawn          E  enemy spawn
 
 var width: int = 0
 var height: int = 0
@@ -29,16 +29,16 @@ static func from_ascii(map_name: String, rows: Array) -> LevelData:
 	data.name = map_name
 	data.height = rows.size()
 	if data.height == 0:
-		push_error("LevelData '%s': mapa vacio" % map_name)
+		push_error("LevelData '%s': empty map" % map_name)
 		return data
 	data.width = String(rows[0]).length()
 
 	for y in rows.size():
 		var line := String(rows[y])
-		# Falla ruidosamente: una fila corta desalinea todo el nivel y produce
-		# bugs de pathfinding dificiles de rastrear.
+		# Fails loudly: a short row misaligns the whole level and produces
+		# pathfinding bugs that are hard to track down.
 		if line.length() != data.width:
-			push_error("LevelData '%s': fila %d mide %d, se esperaba %d"
+			push_error("LevelData '%s': row %d is %d long, expected %d"
 					% [map_name, y, line.length(), data.width])
 		for x in line.length():
 			var cell := Vector2i(x, y)
@@ -56,13 +56,13 @@ func region() -> Rect2i:
 	return Rect2i(0, 0, width, height)
 
 
-## Celdas no transitables para A*.
+## Non-walkable cells for A*.
 ##
-## Las puas SI entran aqui aunque no sean solidas fisicamente. Es deliberado:
-## un actor que planifica su ruta las esquiva, pero uno que se mueve en linea recta -- huyendo,
-## persiguiendo a la vista, o siguiendo la salida cruda de la red neuronal --
-## puede pisarlas y morir. Esa asimetria es justo lo que hace que las puas sean
-## una presion de seleccion real para el algoritmo genetico.
+## Spikes DO go in here even though they are not physically solid. It is deliberate:
+## an actor that plans its path avoids them, but one that moves in a straight line -- fleeing,
+## chasing on sight, or following the neural network's raw output --
+## can step on them and die. That asymmetry is exactly what makes spikes
+## real selection pressure for the genetic algorithm.
 func blocked_cells() -> Array:
 	var out: Array = []
 	out.append_array(walls)
@@ -74,9 +74,9 @@ func cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell) * GameConfig.CELL_SIZE + Vector2.ONE * (GameConfig.CELL_SIZE * 0.5)
 
 
-## Runs horizontales de pared, para generar un CollisionShape2D por tramo en vez
-## de uno por celda. Con 50 arenas en paralelo la diferencia en coste de
-## broadphase es notable.
+## Horizontal runs of wall, to generate one CollisionShape2D per run instead
+## of one per cell. With 50 arenas in parallel the difference in
+## broadphase cost is noticeable.
 func wall_runs() -> Array:
 	var wall_set := {}
 	for w in walls:

@@ -1,15 +1,15 @@
 extends Node
-## Diagnostico de rendimiento: mide ticks de simulacion por segundo real con N
-## arenas en paralelo. Es la medida que decide si el barrido completo del
-## benchmark es viable en este equipo o hay que mover el forward pass a C#.
+## Performance diagnostic: measures simulation ticks per real second with N
+## arenas in parallel. It is the measure that decides whether the full benchmark
+## sweep is viable on this computer or the forward pass has to move to C#.
 ##
-## Se ejecuta como ESCENA, no con --script: en modo --script el cache de
-## class_name del proyecto no esta poblado y las clases propias (Arena, Genome,
-## Enemy...) se resuelven a GDScript pelado, con errores de "Nonexistent
-## function 'new'". Es una limitacion del modo script, no del proyecto.
+## It runs as a SCENE, not with --script: in --script mode the project's
+## class_name cache is not populated and the project's own classes (Arena, Genome,
+## Enemy...) resolve to bare GDScript, with "Nonexistent
+## function 'new'" errors. It is a limitation of script mode, not of the project.
 ##
-## Uso:
-##   godot --headless --path . res://game/probe_throughput.tscn -- [arenas] [aceleracion]
+## Usage:
+##   godot --headless --path . res://game/probe_throughput.tscn -- [arenas] [speed-up]
 
 var n_arenas: int = 4
 var speed: float = 40.0
@@ -31,8 +31,8 @@ func _ready() -> void:
 	Engine.max_physics_steps_per_frame = maxi(256, int(speed) * 8)
 
 	print("--- probe throughput ---")
-	print("arenas en paralelo:          %d" % n_arenas)
-	print("aceleracion pedida:          x%.0f" % speed)
+	print("parallel arenas:             %d" % n_arenas)
+	print("requested speed-up:          x%.0f" % speed)
 	print("physics_ticks_per_second:    %d" % Engine.physics_ticks_per_second)
 	print("max_physics_steps_per_frame: %d" % Engine.max_physics_steps_per_frame)
 
@@ -51,7 +51,7 @@ func _ready() -> void:
 		spec.with_enemies("A", 1)
 		spec.with_enemies("C", 1)
 		spec.seed = 1000 + i
-		spec.max_ticks = 1_000_000_000   # que no acabe: aqui medimos velocidad
+		spec.max_ticks = 1_000_000_000   # it must not end: here we measure speed
 
 		var arena := Arena.new()
 		vp.add_child(arena)
@@ -72,13 +72,13 @@ func _report() -> void:
 	var aggregate: float = float(total_ticks) / maxf(0.001, elapsed)
 
 	print("")
-	print("tiempo real:           %.2f s" % elapsed)
-	print("ticks/s por arena:     %.0f   (x1 seria 60)" % per_arena)
-	print("ticks/s agregados:     %.0f" % aggregate)
-	print("aceleracion efectiva:  x%.1f  (se pidio x%.0f)" % [per_arena / 60.0, speed])
+	print("real time:             %.2f s" % elapsed)
+	print("ticks/s per arena:     %.0f   (x1 would be 60)" % per_arena)
+	print("aggregate ticks/s:     %.0f" % aggregate)
+	print("effective speed-up:    x%.1f  (x%.0f requested)" % [per_arena / 60.0, speed])
 	print("")
-	print("Un episodio de 60 s de juego (3600 ticks) tarda %.1f s reales."
+	print("A 60 s game episode (3600 ticks) takes %.1f real s."
 			% (3600.0 / maxf(1.0, per_arena)))
-	print("Los 10 escenarios x 1 repeticion tardan ~%.0f s."
+	print("The 10 scenarios x 1 repetition take ~%.0f s."
 			% (10.0 * 3600.0 / maxf(1.0, aggregate)))
 	get_tree().quit()

@@ -1,19 +1,19 @@
 class_name Population
 extends RefCounted
-## Poblacion del algoritmo genetico y su bucle generacional:
-##   inicializacion -> simulacion -> evaluacion -> reproduccion -> repeticion
-## (el bucle generacional). La simulacion y la evaluacion las hace el Trainer;
-## esta clase se ocupa de la reproduccion.
+## The genetic algorithm's population and its generational loop:
+##   initialization -> simulation -> evaluation -> reproduction -> repetition
+## (the generational loop). Simulation and evaluation are done by the Trainer;
+## this class takes care of reproduction.
 
 var config: GAConfig
 var genomes: Array = []
 var generation: int = 0
-## Indices de parametros excluidos de cruce y mutacion (sensores congelados).
+## Indexes of parameters excluded from crossover and mutation (frozen sensors).
 var frozen: Dictionary = {}
 
 var _param_count: int = 0
-## Una entrada por generacion: mejor / medio / peor fitness. Para graficar la
-## curva de convergencia.
+## One entry per generation: best / mean / worst fitness. To plot the
+## convergence curve.
 var history: Array = []
 
 
@@ -31,12 +31,12 @@ func initialize() -> void:
 		genomes.append(Genome.create(_param_count, config.init_mode, config.init_scale))
 
 
-## Siembra la poblacion a partir de un individuo ya entrenado.
+## Seeds the population from an already trained individual.
 ##
-## Implementa la siembra entre etapas: "al iniciar el entrenamiento de un
-## escenario tomar el mejor agente del anterior". El elite entra intacto y el
-## resto son copias mutadas suyas, de forma que la nueva poblacion arranca
-## alrededor de una solucion que ya funciona en vez de desde cero.
+## Implements seeding between stages: "when starting the training of a
+## scenario, take the best agent from the previous one". The elite goes in intact and the
+## rest are mutated copies of it, so the new population starts
+## around a solution that already works instead of from scratch.
 func seed_from(seed_genome: Genome) -> void:
 	genomes.clear()
 	generation = 0
@@ -45,8 +45,8 @@ func seed_from(seed_genome: Genome) -> void:
 	while genomes.size() < config.population_size:
 		var child := seed_genome.clone()
 		child.fitness = 0.0
-		# Mutacion mas fuerte que la de rutina: hace falta diversidad para
-		# adaptarse al escenario nuevo, no solo afinar el anterior.
+		# Stronger mutation than the routine one: diversity is needed to
+		# adapt to the new scenario, not just to refine the previous one.
 		Mutation.apply(child, config.mutation_mode,
 				minf(1.0, config.mutation_rate * 2.0),
 				config.mutation_strength, frozen)
@@ -72,20 +72,20 @@ func average_fitness() -> float:
 	return total / float(genomes.size())
 
 
-## Reproduccion: elitismo + seleccion + cruce + mutacion. Llamar DESPUES de
-## haber asignado fitness a todos los individuos.
+## Reproduction: elitism + selection + crossover + mutation. Call AFTER
+## assigning fitness to every individual.
 func evolve() -> void:
 	var ranked := Selection.sorted_by_fitness(genomes)
 	_record_history(ranked)
 
-	# Elitismo: los mejores pasan sin tocar. Sin esto, un cruce desafortunado
-	# puede perder el mejor genoma de la generacion y el fitness maximo baja
-	# entre generaciones, cosa que no deberia pasar nunca.
+	# Elitism: the best pass through untouched. Without this, an unlucky crossover
+	# can lose the generation's best genome and the maximum fitness drops
+	# between generations, which should never happen.
 	var next_gen: Array = []
 	for i in mini(config.elite_count, ranked.size()):
 		next_gen.append((ranked[i] as Genome).clone())
 
-	# Piscina reproductora: la fraccion superior segun la tasa de seleccion.
+	# Breeding pool: the top fraction according to the selection rate.
 	var pool_size: int = maxi(2, int(round(ranked.size() * config.selection_rate)))
 	var pool: Array = ranked.slice(0, mini(pool_size, ranked.size()))
 

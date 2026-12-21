@@ -1,8 +1,8 @@
 class_name Enemy
 extends Actor
-## Enemigo gobernado por FSM. Un unico script para los tipos A, B y C: lo que
-## cambia entre ellos es el EnemyProfile, que decide que estados se registran y
-## con que umbrales se transiciona.
+## Enemy driven by an FSM. A single script for types A, B and C: what
+## changes between them is the EnemyProfile, which decides which states are registered and
+## with which thresholds it transitions.
 
 var profile: EnemyProfile
 var vision: VisionSensor
@@ -11,17 +11,17 @@ var machine: StateMachine
 
 var nav: NavGrid
 var target: Actor = null
-## Referencia viva a las pociones del nivel; la inyecta el Arena.
+## Live reference to the level's potions; the Arena injects it.
 var level_potions: Array = []
-## Todos los actores de la arena, inyectados tras el spawn. Solo lo usa el
-## sanador (Tipo D) para encontrar aliados heridos. Es una referencia a la lista
-## viva del Arena, no una copia: los estados la consultan cada pocos ticks y
-## copiarla seria basura por tick.
+## All the actors in the arena, injected after spawning. Only the
+## healer (Type D) uses it to find wounded allies. It is a reference to the Arena's live
+## list, not a copy: the states read it every few ticks and
+## copying it would be garbage per tick.
 var squad: Array = []
 
-## Salud devuelta a aliados. Metrica del Tipo D, analoga a damage_dealt.
+## Health given back to allies. Type D's metric, analogous to damage_dealt.
 var healing_done: float = 0.0
-## A quien esta curando ahora mismo, para dibujar el haz. null si a nadie.
+## Who it is healing right now, to draw the beam. null if nobody.
 var healing_target: Actor = null
 
 var _free_cells_cache: Array = []
@@ -52,9 +52,9 @@ func configure(p_profile: EnemyProfile, p_nav: NavGrid, p_potions: Array) -> voi
 	_build_state_machine()
 
 
-## Registra solo los estados que el perfil habilita. El Tipo B, por ejemplo,
-## nunca tendra "Huir", asi que una peticion de huida se ignora sin romper nada
-## (ver StateMachine.change_to).
+## Registers only the states the profile enables. Type B, for example,
+## will never have "Huir" (flee), so a flee request is ignored without breaking anything
+## (see StateMachine.change_to).
 func _build_state_machine() -> void:
 	machine = StateMachine.new()
 	machine.add_state(StateMachine.IDLE, IdleState.new(), self)
@@ -74,7 +74,7 @@ func _build_state_machine() -> void:
 	machine.start(StateMachine.IDLE)
 
 
-## Capa de decision. La llama el Arena una vez por tick, despues de sim_tick().
+## Decision layer. The Arena calls it once per tick, after sim_tick().
 func think(delta: float) -> void:
 	if not alive:
 		return
@@ -83,23 +83,23 @@ func think(delta: float) -> void:
 
 
 # =============================================================================
-# Consultas del entorno usadas por los estados
+# Environment queries used by the states
 # =============================================================================
 
-## Pocion disponible mas cercana, o null. Se mide en distancia recta (no de
-## ruta) porque hacerlo por A* costaria un pathfind por pocion y por tick.
+## Nearest available potion, or null. Measured in straight-line distance (not
+## path distance) because doing it with A* would cost one pathfind per potion per tick.
 func nearest_potion() -> Potion:
 	return Steering.nearest_potion(global_position, level_potions)
 
 
-## El aliado vivo mas herido dentro del radio de busqueda, o null.
+## The most wounded live ally within the search radius, or null.
 ##
-## Vive aqui y no en SupportState por la misma razon que nearest_potion(): los
-## estados toman decisiones, el enemigo responde preguntas sobre su entorno. Asi
-## IdleState puede consultar si hay trabajo que hacer sin duplicar la busqueda.
+## It lives here and not in SupportState for the same reason as nearest_potion(): the
+## states make decisions, the enemy answers questions about its surroundings. That way
+## IdleState can check whether there is work to do without duplicating the search.
 ##
-## Prioriza por FRACCION de salud, no por salud absoluta: curar al que le faltan
-## 40 de 70 rinde mas que al que le faltan 40 de 200.
+## Prioritizes by health FRACTION, not absolute health: healing one missing
+## 40 out of 70 pays off more than one missing 40 out of 200.
 func wounded_ally(umbral: float = 0.92) -> Actor:
 	if not profile.can_heal:
 		return null
@@ -130,9 +130,9 @@ func pick_patrol_point() -> Vector2:
 	return nav.cell_to_world(_free_cells_cache[i])
 
 
-## Delega en Steering para que el Tipo C y el agente entrenado huyan con
-## exactamente la misma logica: si divergieran, una comparacion entre ambos en
-## el benchmark estaria midiendo la diferencia de implementacion, no de politica.
+## Delegates to Steering so Type C and the trained agent flee with
+## exactly the same logic: if they diverged, a comparison between the two in
+## the benchmark would be measuring the difference in implementation, not in policy.
 func flee_point_from(threat: Vector2) -> Vector2:
 	return Steering.flee_point(global_position, threat, nav, rng)
 
@@ -142,14 +142,14 @@ func state_name() -> String:
 
 
 # =============================================================================
-# Overlay de depuracion
+# Debug overlay
 # =============================================================================
-## Estado actual, vida, radios de
-## transicion y linea de vision al objetivo (verde si lo ve, roja si no).
+## Current state, health, transition
+## radii and line of sight to the target (green if it sees it, red if not).
 ##
-## Se activa con la tecla F1 en la partida jugable. Sirve para dos cosas:
-## depurar transiciones que "no se disparan", y poder ENSENAR la FSM
-## funcionando durante la defensa del proyecto en vez de describirla.
+## It is toggled with the F1 key in the playable match. It serves two purposes:
+## debugging transitions that "do not fire", and being able to SHOW the FSM
+## working during the project defense instead of describing it.
 static var debug_draw: bool = false
 
 
@@ -158,9 +158,9 @@ func _draw() -> void:
 	if not alive:
 		return
 
-	# Haz de curacion del Tipo D. Se dibuja siempre (no solo en depuracion)
-	# porque es informacion de juego: sin verlo, que un enemigo recupere salud
-	# parece un fallo en vez de algo que hay que ir a cortar.
+	# Type D's healing beam. It is always drawn (not only in debug)
+	# because it is game information: without seeing it, an enemy regaining health
+	# looks like a bug instead of something you have to go and cut off.
 	if healing_target != null and is_instance_valid(healing_target) and healing_target.alive:
 		var hacia: Vector2 = healing_target.global_position - global_position
 		draw_line(Vector2.ZERO, hacia, Color(0.55, 1.0, 0.65, 0.55), 2.5)
@@ -170,8 +170,8 @@ func _draw() -> void:
 	if not debug_draw:
 		return
 
-	# Cono de vision (la deteccion
-	# es un cono, asi que se dibuja lo que de verdad se comprueba).
+	# Vision cone (detection
+	# is a cone, so what is really checked is what gets drawn).
 	var half := GameConfig.VISION_HALF_ANGLE
 	var base := facing.angle()
 	draw_arc(Vector2.ZERO, GameConfig.VISION_RANGE, base - half, base + half,
@@ -181,7 +181,7 @@ func _draw() -> void:
 	draw_line(Vector2.ZERO, Vector2.RIGHT.rotated(base + half) * GameConfig.VISION_RANGE,
 			Color(1, 1, 1, 0.12), 1.0)
 
-	# Radios de transicion propios del perfil.
+	# The profile's own transition radii.
 	if profile.can_melee:
 		draw_arc(Vector2.ZERO, profile.melee_range, 0, TAU, 20, Color(1, 0.3, 0.3, 0.45), 1.0)
 	if profile.can_defend:
@@ -189,20 +189,20 @@ func _draw() -> void:
 	if profile.can_flee:
 		draw_arc(Vector2.ZERO, profile.flee_radius, 0, TAU, 24, Color(1, 0.8, 0.2, 0.4), 1.0)
 
-	# Linea al objetivo: verde si hay vision directa, roja si esta bloqueada.
+	# Line to the target: green if there is direct line of sight, red if it is blocked.
 	if target != null and is_instance_valid(target) and target.alive:
 		var local: Vector2 = target.global_position - global_position
 		var col := Color(0.3, 1.0, 0.4, 0.7) if vision.visible_now else Color(1.0, 0.3, 0.3, 0.5)
 		draw_line(Vector2.ZERO, local, col, 1.5)
 
-	# Estado y vida encima de la cabeza.
+	# State and health above the head.
 	var font := ThemeDB.fallback_font
 	var label := "%s  %d" % [state_name(), int(health)]
 	draw_string(font, Vector2(-26, -GameConfig.ACTOR_RADIUS - 18), label,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.9))
 
 
-## Rompe el ciclo Enemy -> StateMachine -> EnemyState -> Enemy (ver Actor.dispose).
+## Breaks the Enemy -> StateMachine -> EnemyState -> Enemy cycle (see Actor.dispose).
 func dispose() -> void:
 	if machine != null:
 		for key in machine.states:

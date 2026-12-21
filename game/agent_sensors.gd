@@ -1,22 +1,22 @@
 class_name AgentSensors
 extends RefCounted
-## Los 7 sensores que forman la capa de entrada de la red (supera el minimo de 5
-## que exige el diseno del agente).
+## The 7 sensors that make up the network's input layer (above the minimum of 5
+## the agent design requires).
 ##
-## TODOS salen normalizados: seis en [0, 1] y el angulo en [-1, 1]. Es la
-## la normalizacion de entradas y salidas y no es cosmetica: si un sensor entregara pixeles
-## crudos (0-320) y otro un booleano (0-1), el algoritmo genetico tendria que
-## gastar generaciones solo en descubrir la escala de cada peso, y el sensor de
-## rango grande dominaria la suma ponderada por accidente de unidades.
+## ALL of them come out normalized: six in [0, 1] and the angle in [-1, 1]. This is
+## input and output normalization and it is not cosmetic: if one sensor delivered raw
+## pixels (0-320) and another a boolean (0-1), the genetic algorithm would have to
+## spend generations just discovering the scale of each weight, and the sensor with the
+## large range would dominate the weighted sum by an accident of units.
 
 enum {
-	DIST_TO_TARGET = 0,   ## 0 = encima, 1 = fuera de rango util
-	ANGLE_TO_TARGET = 1,  ## -1 = a la izquierda, 0 = al frente, 1 = a la derecha
-	OWN_HEALTH = 2,       ## 0 = muerto, 1 = salud llena
-	LINE_OF_SIGHT = 3,    ## 0 = bloqueado, 1 = despejado
-	DIST_TO_POTION = 4,   ## 1 = no hay pocion disponible
-	TARGET_SHIELD = 5,    ## escudo del oponente, 0..1
-	OWN_ATTACK_COOLDOWN = 6,  ## 0 = listo para atacar, 1 = recien atacado
+	DIST_TO_TARGET = 0,   ## 0 = on top, 1 = beyond useful range
+	ANGLE_TO_TARGET = 1,  ## -1 = to the left, 0 = straight ahead, 1 = to the right
+	OWN_HEALTH = 2,       ## 0 = dead, 1 = full health
+	LINE_OF_SIGHT = 3,    ## 0 = blocked, 1 = clear
+	DIST_TO_POTION = 4,   ## 1 = no potion available
+	TARGET_SHIELD = 5,    ## opponent's shield, 0..1
+	OWN_ATTACK_COOLDOWN = 6,  ## 0 = ready to attack, 1 = just attacked
 }
 
 const COUNT := 7
@@ -26,23 +26,23 @@ const NAMES := [
 	"dist_pocion", "escudo_objetivo", "cooldown_propio",
 ]
 
-## Rango de referencia para normalizar distancias.
+## Reference range for normalizing distances.
 const MAX_SENSE_RANGE := 420.0
 
 
-## Indices de sensores que no aportan informacion en una etapa concreta del
-## curriculum. Alimenta la mascara de congelacion del GA: no se optimizan los
-## pesos de los sensores que no aportan nada en esa etapa.
+## Indexes of sensors that carry no information in a specific curriculum
+## stage. Feeds the GA's freeze mask: the weights of sensors that
+## contribute nothing in that stage are not optimized.
 ##
-## Se evalua POR ETAPA y no una sola vez para todo el entrenamiento, porque el
-## caso que de verdad se da en este proyecto es el del escudo: solo el enemigo
-## Tipo B puede defender, asi que durante las etapas contra el Tipo A y contra
-## el Tipo C el sensor `escudo_objetivo` vale 0 en todos los ticks de todos los
-## episodios. Optimizar sus pesos ahi es ajustar ruido, y ademas ese ajuste
-## luego estorba en la etapa contra el Tipo B, donde el sensor si importa.
+## It is evaluated PER STAGE and not once for the whole training, because the
+## case that really happens in this project is the shield one: only the Type B
+## enemy can defend, so during the stages against Type A and against
+## Type C the `escudo_objetivo` sensor is 0 on every tick of every
+## episode. Optimizing its weights there is fitting noise, and that fit
+## then gets in the way in the stage against Type B, where the sensor does matter.
 ##
-##   data                 nivel de la etapa
-##   opponent_can_defend  si algun oponente de la etapa puede levantar guardia
+##   data                 the stage's level
+##   opponent_can_defend  whether any opponent in the stage can raise a guard
 static func irrelevant_for_stage(data: LevelData, opponent_can_defend: bool) -> Array:
 	var frozen: Array = []
 	if data.potions.is_empty():
@@ -52,7 +52,7 @@ static func irrelevant_for_stage(data: LevelData, opponent_can_defend: bool) -> 
 	return frozen
 
 
-## Lee el estado del mundo y devuelve el vector de entrada de la red.
+## Reads the world state and returns the network's input vector.
 static func read(agent: Actor, target: Actor, potions: Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(COUNT)
@@ -82,7 +82,7 @@ static func read(agent: Actor, target: Actor, potions: Array) -> PackedFloat32Ar
 		nearest = minf(nearest, agent.global_position.distance_to(potion.global_position))
 	out[DIST_TO_POTION] = 1.0 if is_inf(nearest) else clampf(nearest / MAX_SENSE_RANGE, 0.0, 1.0)
 
-	# El mayor de los dos cooldowns: le dice a la red si tiene ALGO listo.
+	# The larger of the two cooldowns: it tells the network whether it has ANYTHING ready.
 	var worst_cd: int = maxi(agent.melee_cd, agent.ranged_cd)
 	var cd_ref := float(maxi(GameConfig.MELEE_COOLDOWN_TICKS, GameConfig.RANGED_COOLDOWN_TICKS))
 	out[OWN_ATTACK_COOLDOWN] = clampf(float(worst_cd) / cd_ref, 0.0, 1.0)

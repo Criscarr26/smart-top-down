@@ -1,14 +1,14 @@
 class_name ExperimentMatrix
 extends RefCounted
-## Matriz de configuraciones a comparar (el barrido de variables).
+## Matrix of configurations to compare (the variable sweep).
 ##
-## Se barre UNA VARIABLE A LA VEZ (OFAT) partiendo de una configuracion base, no
-## el producto cartesiano completo. El motivo es de coste: con 3 tamanos de
-## poblacion x 3 tasas de mutacion x 3 inicializaciones x 2 tasas de seleccion x
-## 2 mutaciones x 2 selecciones x 2 cruces x 3 thresholdings x 2 topologias, el
-## factorial completo son 2592 entrenamientos. OFAT son 19 y responde la
-## pregunta que interesa -- el efecto de cada variable -- que es marginal y no
-## de interacciones.
+## ONE VARIABLE AT A TIME (OFAT) is swept starting from a base configuration, not
+## the full Cartesian product. The reason is cost: with 3 population
+## sizes x 3 mutation rates x 3 initializations x 2 selection rates x
+## 2 mutations x 2 selections x 2 crossovers x 3 thresholdings x 2 topologies, the
+## full factorial is 2592 trainings. OFAT is 19 and answers the
+## question that matters -- the effect of each variable -- which is marginal and not
+## about interactions.
 
 
 static func baseline() -> GAConfig:
@@ -30,63 +30,63 @@ static func baseline() -> GAConfig:
 	return c
 
 
-## Devuelve [{ "config": GAConfig, "variable": String, "valor": String }, ...].
-## La primera entrada es siempre la base.
+## Returns [{ "config": GAConfig, "variable": String, "valor": String }, ...].
+## The first entry is always the base.
 static func ofat(base: GAConfig = null) -> Array:
 	if base == null:
 		base = baseline()
 	var out: Array = []
 	out.append({"config": base.duplicate_config(), "variable": "base", "valor": "base"})
 
-	# (i) Numero de pobladores
+	# (i) Population size
 	for n in [10, 50]:
 		var c := base.duplicate_config()
 		c.population_size = n
 		out.append({"config": c, "variable": "num_pobladores", "valor": str(n)})
 
-	# (ii) Tasa de mutacion
+	# (ii) Mutation rate
 	for r in [0.05, 0.30]:
 		var c := base.duplicate_config()
 		c.mutation_rate = r
 		out.append({"config": c, "variable": "tasa_mutacion", "valor": "%.2f" % r})
 
-	# (iii) Configuracion de peso inicial
+	# (iii) Initial weight configuration
 	for m in [Genome.Init.EQUAL, Genome.Init.ZERO]:
 		var c := base.duplicate_config()
 		c.init_mode = m
 		out.append({"config": c, "variable": "pesos_iniciales", "valor": Genome.init_name(m)})
 
-	# (iv) Tasa de seleccion
+	# (iv) Selection rate
 	for r in [0.25, 0.80]:
 		var c := base.duplicate_config()
 		c.selection_rate = r
 		out.append({"config": c, "variable": "tasa_seleccion", "valor": "%.2f" % r})
 
-	# (v) Tecnicas de mutacion
+	# (v) Mutation techniques
 	var c_mut := base.duplicate_config()
 	c_mut.mutation_mode = Mutation.Mode.RANDOM_RESET
 	out.append({"config": c_mut, "variable": "tecnica_mutacion",
 			"valor": Mutation.mode_name(Mutation.Mode.RANDOM_RESET)})
 
-	# (vi) Tecnicas de seleccion
+	# (vi) Selection techniques
 	var c_sel := base.duplicate_config()
 	c_sel.selection_mode = Selection.Mode.ROULETTE
 	out.append({"config": c_sel, "variable": "tecnica_seleccion",
 			"valor": Selection.mode_name(Selection.Mode.ROULETTE)})
 
-	# (vii) Tecnicas de cruce
+	# (vii) Crossover techniques
 	var c_cross := base.duplicate_config()
 	c_cross.crossover_mode = Crossover.Mode.ONE_POINT
 	out.append({"config": c_cross, "variable": "tecnica_cruce",
 			"valor": Crossover.mode_name(Crossover.Mode.ONE_POINT)})
 
-	# (viii) Tecnica de thresholding
+	# (viii) Thresholding technique
 	for t in [Thresholding.Mode.FIXED_THRESHOLD, Thresholding.Mode.STOCHASTIC]:
 		var c := base.duplicate_config()
 		c.thresholding_mode = t
 		out.append({"config": c, "variable": "thresholding", "valor": Thresholding.mode_name(t)})
 
-	# Extra: red shallow (recomendacion vale la pena compararla)
+	# Extra: shallow network (worth comparing, as recommended)
 	var c_shallow := base.duplicate_config()
 	c_shallow.hidden_layers = []
 	out.append({"config": c_shallow, "variable": "topologia", "valor": "shallow"})
@@ -98,7 +98,7 @@ static func ofat(base: GAConfig = null) -> Array:
 	return out
 
 
-## Version reducida para pruebas de humo: solo la base y dos variantes.
+## Reduced version for smoke tests: only the base and two variants.
 static func quick() -> Array:
 	var base := baseline()
 	base.population_size = 6

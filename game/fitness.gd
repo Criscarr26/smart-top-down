@@ -1,64 +1,64 @@
 class_name Fitness
 extends RefCounted
-## Funcion de rendimiento del agente.
+## The agent's performance function.
 ##
-## La recompensa es una eleccion de diseno, no una verdad. Lo unico que no es
-## opcional es documentar por que vale lo que vale cada peso. Aqui estan.
+## The reward is a design choice, not a truth. The only thing that is not
+## optional is documenting why each weight is worth what it is worth. Here it is.
 ##
-## NOTA DE DISENO (importante, salio de medir):
-## La primera version pesaba el tiempo de vida a +0.015/tick. Con episodios de
-## 1800 ticks, un agente que no hacia absolutamente nada puntuaba 27.00, y como
-## pelear arriesga dano (-0.6/punto) y muerte (-30), la poblacion entera
-## convergia a agentes-estatua: en el log de entrenamiento se veia
-## "mejor=27.00 medio=27.00" durante etapas enteras, es decir, cero presion
-## selectiva. Sobrevivir sin combatir era el optimo local, y el GA lo encontro.
+## DESIGN NOTE (important, it came from measuring):
+## The first version weighted lifetime at +0.015/tick. With episodes of
+## 1800 ticks, an agent that did absolutely nothing scored 27.00, and since
+## fighting risks damage (-0.6/point) and death (-30), the whole population
+## converged to statue agents: the training log showed
+## "mejor=27.00 medio=27.00" for whole stages, that is, zero selective
+## pressure. Surviving without fighting was the local optimum, and the GA found it.
 ##
-## La correccion tiene tres partes:
-##   1. Bajar mucho el premio por sobrevivir (0.015 -> 0.004).
-##   2. Anadir W_TICK_ENGAGED: premiar ESTAR en rango de combate. Es el termino
-##      de shaping que da gradiente en las primeras generaciones, cuando ningun
-##      individuo consigue hacer dano todavia y sin el todos los fitness serian
-##      identicos.
-##   3. Penalizar el empate por tiempo agotado, para que dejar correr el reloj
-##      deje de ser una salida comoda.
+## The fix has three parts:
+##   1. Cut the survival reward a lot (0.015 -> 0.004).
+##   2. Add W_TICK_ENGAGED: reward BEING in combat range. It is the
+##      shaping term that gives a gradient in the first generations, when no
+##      individual manages to deal damage yet and without it all fitness values would be
+##      identical.
+##   3. Penalize the draw when time runs out, so that letting the clock run
+##      stops being an easy way out.
 ##
-## SEGUNDO AJUSTE (tambien medido):
-## Con la correccion anterior el agente seguia clavado en el valor pasivo
-## (-4.80) contra el Tipo B y contra el bot. El motivo: acercarse a una torreta
-## cuesta ~85 de dano, y con W_DAMAGE_TAKEN=-0.6 y W_DEATH=-30 eso son -81
-## puntos frente a los +18 del acercamiento. Esconderse seguia siendo optimo.
+## SECOND ADJUSTMENT (also measured):
+## With the previous fix the agent was still stuck at the passive value
+## (-4.80) against Type B and against the bot. The reason: approaching a turret
+## costs ~85 damage, and with W_DAMAGE_TAKEN=-0.6 and W_DEATH=-30 that is -81
+## points against the +18 for approaching. Hiding was still optimal.
 ##
-## Se bajo el castigo defensivo (dano recibido -0.6 -> -0.25, muerte -30 -> -15)
-## y se subio el premio por combatir (0.020 -> 0.030). El resultado buscado es
-## esta jerarquia, que es la que hace que el GA explore:
-##   esconderse            ~ -7.8   (peor opcion)
-##   acercarse y morir     ~ -5.7   (ligeramente mejor que esconderse)
-##   acercarse y hacer dano  positivo y creciente
-##   matar                 +60 y +40 de victoria (domina todo lo demas)
-## Castigar mas la muerte produce agentes cobardes; castigarla menos produce
-## agentes suicidas. Estos valores son un punto de partida razonable, no un
-## optimo: ajustarlos es parte del trabajo experimental del informe, y para eso
-## esta la pantalla "Entrenar agente" del menu, que los edita en caliente.
+## The defensive penalty was lowered (damage taken -0.6 -> -0.25, death -30 -> -15)
+## and the reward for fighting was raised (0.020 -> 0.030). The intended result is
+## this hierarchy, which is what makes the GA explore:
+##   hiding                ~ -7.8   (worst option)
+##   approaching and dying ~ -5.7   (slightly better than hiding)
+##   approaching and dealing damage  positive and growing
+##   killing               +60 and +40 for victory (dominates everything else)
+## Punishing death more produces cowardly agents; punishing it less produces
+## suicidal agents. These values are a reasonable starting point, not an
+## optimum: tuning them is part of the report's experimental work, and that is what
+## the menu's "Entrenar agente" (train agent) screen is for; it edits them live.
 ##
-## Desglose de los 11 pesos:
-##  DAMAGE_DEALT  (+1.0/punto)   Senal principal. Es la unica forma de ganar.
-##  DAMAGE_TAKEN  (-0.25/punto)  Menor que el dano hecho a proposito: si
-##                               castigara igual o mas, huir seria optimo.
-##  DAMAGE_BLOCKED(+0.35/punto)  El "esquivar/evitar dano". Por debajo
-##                               de lo que cuesta recibir el golpe, para que
-##                               bloquear no sea mejor que no ser alcanzado.
-##  KILL          (+60.0)        Bono discreto grande: define la meta.
-##  DEATH         (-15.0)        Morir duele, pero mucho menos que matar
-##                               recompensa, o el agente no arriesgaria nunca.
-##  TICK_ALIVE    (+0.004/tick)  Sobrevivir 30 s vale ~7 puntos: gradiente
-##                               minimo, no una estrategia.
-##  TICK_ENGAGED  (+0.030/tick)  Estar en rango de combate vale 7.5x sobrevivir.
-##                               Empuja a buscar pelea desde la generacion 1.
-##  POTION_USED   (+8.0)         Empuja a descubrir la mecanica de curacion.
-##  IDLE_TICK     (-0.004/tick)  Castiga los ticks sin accion (thresholding por
-##                               umbral). Evita el agente-estatua por esa via.
-##  VICTORY       (+40.0)        Bono por dejar el campo sin oponentes vivos.
-##  DRAW          (-15.0)        Empate por tiempo agotado.
+## Breakdown of the 11 weights:
+##  DAMAGE_DEALT  (+1.0/point)   Main signal. It is the only way to win.
+##  DAMAGE_TAKEN  (-0.25/point)  Lower than damage dealt on purpose: if
+##                               it punished equally or more, fleeing would be optimal.
+##  DAMAGE_BLOCKED(+0.35/point)  The "dodge/avoid damage" term. Below
+##                               what taking the hit costs, so that
+##                               blocking is not better than not being hit.
+##  KILL          (+60.0)        Large discrete bonus: defines the goal.
+##  DEATH         (-15.0)        Dying hurts, but much less than killing
+##                               rewards, or the agent would never take a risk.
+##  TICK_ALIVE    (+0.004/tick)  Surviving 30 s is worth ~7 points: a minimal
+##                               gradient, not a strategy.
+##  TICK_ENGAGED  (+0.030/tick)  Being in combat range is worth 7.5x surviving.
+##                               Pushes toward seeking a fight from generation 1.
+##  POTION_USED   (+8.0)         Pushes toward discovering the healing mechanic.
+##  IDLE_TICK     (-0.004/tick)  Punishes ticks with no action (threshold
+##                               thresholding). Rules out the statue agent that way.
+##  VICTORY       (+40.0)        Bonus for leaving the field with no live opponents.
+##  DRAW          (-15.0)        Draw when time runs out.
 
 const W_DAMAGE_DEALT := 1.0
 const W_DAMAGE_TAKEN := -0.25
@@ -72,69 +72,69 @@ const W_IDLE_TICK := -0.004
 const W_VICTORY := 40.0
 const W_DRAW := -15.0
 
-## Distancia a la que se considera que el actor esta "en combate".
+## Distance at which the actor is considered "in combat".
 const ENGAGE_RANGE := 210.0
 
 
-## Descripcion de cada peso editable: nombre del campo en Weights, etiqueta para
-## la interfaz, limites del control y una linea de ayuda.
+## Description of each editable weight: field name in Weights, label for
+## the interface, control limits and a help line.
 ##
-## Esta lista es la UNICA fuente de la que salen los campos de la pantalla de
-## entrenamiento, la serializacion a JSON y el boton de restaurar. Anadir un peso
-## nuevo aqui lo hace aparecer en los tres sitios sin tocar nada mas; tenerlos
-## repetidos en la interfaz fue lo primero que se descarto, porque un peso que
-## exista en el codigo pero no en el formulario es invisible y no se documenta.
+## This list is the ONLY source for the training screen's fields,
+## the JSON serialization and the restore button. Adding a new weight
+## here makes it appear in all three places without touching anything else; having them
+## repeated in the interface was the first thing ruled out, because a weight that
+## exists in the code but not in the form is invisible and goes undocumented.
 const FIELDS := [
-	{"key": "damage_dealt", "label": "Dano hecho", "unidad": "por punto",
+	{"key": "damage_dealt", "label": "Damage dealt", "unidad": "per point",
 		"min": 0.0, "max": 5.0, "step": 0.05,
-		"hint": "Senal principal: es la unica forma de ganar."},
-	{"key": "damage_taken", "label": "Dano recibido", "unidad": "por punto",
+		"hint": "Main signal: it is the only way to win."},
+	{"key": "damage_taken", "label": "Damage taken", "unidad": "per point",
 		"min": -3.0, "max": 0.0, "step": 0.05,
-		"hint": "Si castiga igual o mas que el dano hecho, huir se vuelve optimo."},
-	{"key": "damage_blocked", "label": "Dano bloqueado", "unidad": "por punto",
+		"hint": "If it punishes as much as or more than damage dealt, fleeing becomes optimal."},
+	{"key": "damage_blocked", "label": "Damage blocked", "unidad": "per point",
 		"min": 0.0, "max": 3.0, "step": 0.05,
-		"hint": "El 'evitar dano'. Por debajo de lo que cuesta el golpe."},
-	{"key": "kill", "label": "Matar a un oponente", "unidad": "bono",
+		"hint": "The 'avoid damage' term. Below what the hit costs."},
+	{"key": "kill", "label": "Kill an opponent", "unidad": "bonus",
 		"min": 0.0, "max": 200.0, "step": 1.0,
-		"hint": "Bono discreto grande: es lo que define la meta."},
-	{"key": "death", "label": "Morir", "unidad": "castigo",
+		"hint": "Large discrete bonus: it is what defines the goal."},
+	{"key": "death", "label": "Die", "unidad": "penalty",
 		"min": -100.0, "max": 0.0, "step": 1.0,
-		"hint": "Muy negativo produce agentes cobardes; cerca de cero, suicidas."},
-	{"key": "tick_alive", "label": "Seguir vivo", "unidad": "por tick",
+		"hint": "Very negative produces cowardly agents; near zero, suicidal ones."},
+	{"key": "tick_alive", "label": "Stay alive", "unidad": "per tick",
 		"min": -0.05, "max": 0.05, "step": 0.001,
-		"hint": "Subirlo mucho crea el agente-estatua: esconderse pasa a ser optimo."},
-	{"key": "tick_engaged", "label": "Estar en combate", "unidad": "por tick",
+		"hint": "Raising it a lot creates the statue agent: hiding becomes optimal."},
+	{"key": "tick_engaged", "label": "Be in combat", "unidad": "per tick",
 		"min": -0.05, "max": 0.2, "step": 0.001,
-		"hint": "Termino de shaping: da gradiente antes de que nadie sepa hacer dano."},
-	{"key": "potion_used", "label": "Usar una pocion", "unidad": "bono",
+		"hint": "Shaping term: it gives a gradient before anyone knows how to deal damage."},
+	{"key": "potion_used", "label": "Use a potion", "unidad": "bonus",
 		"min": -20.0, "max": 40.0, "step": 0.5,
-		"hint": "Empuja a descubrir la mecanica de curacion."},
-	{"key": "idle_tick", "label": "Tick sin accion", "unidad": "por tick",
+		"hint": "It pushes toward discovering the healing mechanic."},
+	{"key": "idle_tick", "label": "Tick with no action", "unidad": "per tick",
 		"min": -0.05, "max": 0.05, "step": 0.001,
-		"hint": "Solo se acumula con thresholding por umbral, que puede no actuar."},
-	{"key": "victory", "label": "Ganar el episodio", "unidad": "bono",
+		"hint": "It only builds up with threshold-based thresholding, which may not act."},
+	{"key": "victory", "label": "Win the episode", "unidad": "bonus",
 		"min": 0.0, "max": 200.0, "step": 1.0,
-		"hint": "Se cobra al dejar el campo sin oponentes vivos."},
-	{"key": "draw", "label": "Empate por tiempo", "unidad": "castigo",
+		"hint": "Paid when no opponents are left alive."},
+	{"key": "draw", "label": "Draw on time", "unidad": "penalty",
 		"min": -100.0, "max": 50.0, "step": 1.0,
-		"hint": "En positivo, dejar correr el reloj se convierte en estrategia."},
-	{"key": "engage_range", "label": "Radio de combate", "unidad": "pixeles",
+		"hint": "If positive, running out the clock becomes a strategy."},
+	{"key": "engage_range", "label": "Combat radius", "unidad": "pixels",
 		"min": 40.0, "max": 600.0, "step": 10.0,
-		"hint": "Distancia a la que cuenta como 'en combate'. Afecta al shaping."},
+		"hint": "Distance at which it counts as 'in combat'. It affects the shaping."},
 ]
 
 
-## Los pesos como objeto editable, para poder cambiarlos sin tocar el codigo.
+## The weights as an editable object, so they can be changed without touching the code.
 ##
-## Viaja POR EPISODIO dentro de ArenaSpec y no en una variable global mutable, a
-## proposito: el SimPool corre hasta 16 arenas a la vez, y con estado compartido
-## no se podria entrenar con unos pesos mientras el resto del proyecto evalua con
-## los de siempre, ni reproducir una corrida a partir de su semilla.
+## It travels PER EPISODE inside ArenaSpec and not in a mutable global variable, on
+## purpose: the SimPool runs up to 16 arenas at once, and with shared state
+## you could not train with some weights while the rest of the project evaluates with
+## the usual ones, nor reproduce a run from its seed.
 ##
-## Los valores por defecto son exactamente las constantes de arriba, asi que un
-## Weights recien creado da resultados identicos a la version anterior, que
-## llamaba a las constantes directamente. De eso depende que el Excel ya
-## entregado siga siendo reproducible.
+## The default values are exactly the constants above, so a
+## freshly created Weights gives results identical to the previous version, which
+## called the constants directly. The already delivered Excel file staying
+## reproducible depends on that.
 class Weights extends RefCounted:
 	var damage_dealt: float = Fitness.W_DAMAGE_DEALT
 	var damage_taken: float = Fitness.W_DAMAGE_TAKEN
@@ -161,8 +161,8 @@ class Weights extends RefCounted:
 			d[str(f["key"])] = float(get(str(f["key"])))
 		return d
 
-	## Lee solo las claves conocidas: un JSON de otra version o escrito a mano no
-	## puede inyectar campos sueltos ni tumbar la carga por una clave de mas.
+	## Reads only the known keys: a JSON from another version or written by hand cannot
+	## inject stray fields or break the load because of an extra key.
 	func apply_dict(d: Dictionary) -> void:
 		for f in Fitness.FIELDS:
 			var key := str(f["key"])
@@ -174,8 +174,8 @@ class Weights extends RefCounted:
 		w.apply_dict(d)
 		return w
 
-	## True si algun peso se aparta del valor por defecto. Lo usa la interfaz para
-	## avisar de que los resultados ya no son comparables con los del Excel.
+	## True if any weight differs from the default value. The interface uses it to
+	## warn that the results are no longer comparable with the Excel file's.
 	func is_modified() -> bool:
 		var base := Weights.new()
 		for f in Fitness.FIELDS:
@@ -185,7 +185,7 @@ class Weights extends RefCounted:
 		return false
 
 
-## Pesos por defecto, los documentados arriba.
+## Default weights, the ones documented above.
 static func defaults() -> Weights:
 	return Weights.new()
 
@@ -211,8 +211,8 @@ static func evaluate(agent: Actor, victory: bool, draw: bool = false,
 	return score
 
 
-## Desglose termino a termino, para poder mostrar en el informe de que se
-## compone el fitness de un agente y no solo el numero final.
+## Term-by-term breakdown, so the report can show what an agent's
+## fitness is made of and not just the final number.
 static func breakdown(agent: Actor, victory: bool, draw: bool = false,
 		idle_ticks: int = 0, w: Weights = null) -> Dictionary:
 	if w == null:

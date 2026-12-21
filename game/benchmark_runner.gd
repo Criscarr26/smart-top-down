@@ -1,38 +1,38 @@
 extends Node
-## Punto de entrada UNICO de toda la bateria de pruebas. Entrena, evalua los 10 escenarios sobre la matriz de
-## configuraciones, y deja CSV + JSON + informe cualitativo. Sin intervencion
-## manual entre corridas.
+## The SINGLE entry point for the whole test battery. It trains, evaluates the 10 scenarios over the matrix of
+## configurations, and leaves CSV + JSON + a qualitative report. No manual
+## intervention between runs.
 ##
-## Uso:
-##   godot --headless --path . res://game/benchmark_runner.tscn -- [opciones]
+## Usage:
+##   godot --headless --path . res://game/benchmark_runner.tscn -- [options]
 ##
-## Opciones:
-##   --quick             matriz reducida y pocas generaciones (prueba de humo)
-##   --repeats N         repeticiones por escenario (por defecto 5)
-##   --parallel N        arenas simultaneas (por defecto 8)
-##   --speed N           Engine.time_scale (por defecto 20)
-##   --generations N     fuerza el numero de generaciones de todas las configs
-##   --population N      fuerza el tamano de poblacion de todas las configs
-##   --seed N            semilla base (por defecto 20260408)
-##   --out RUTA          carpeta de salida (por defecto res://results)
-##   --only-eval         omite el entrenamiento y evalua con pesos aleatorios
-##                       (util para validar el harness sin gastar tiempo)
+## Options:
+##   --quick             reduced matrix and few generations (smoke test)
+##   --repeats N         repetitions per scenario (default 5)
+##   --parallel N        simultaneous arenas (default 8)
+##   --speed N           Engine.time_scale (default 20)
+##   --generations N     forces the number of generations for all configs
+##   --population N      forces the population size for all configs
+##   --seed N            base seed (default 20260408)
+##   --out PATH          output folder (default res://results)
+##   --only-eval         skips training and evaluates with random weights
+##                       (useful to validate the harness without spending time)
 
 const DEFAULT_OUT := "res://results"
 
 var repeats: int = 5
-## 16 salio como el mejor punto medido en este equipo: por debajo se
-## desaprovecha el paso de fisica, por encima de ~32 el rendimiento agregado
-## empieza a caer. Vuelve a medirlo en tu maquina con probe_throughput.tscn.
+## 16 came out as the best point measured on this computer: below it the
+## physics step goes to waste, above ~32 the aggregate throughput
+## starts to drop. Measure it again on your machine with probe_throughput.tscn.
 var parallel: int = 16
 var speed: float = 60.0
 var base_seed: int = 20260408
 var out_dir: String = DEFAULT_OUT
 var quick: bool = false
 var only_eval: bool = false
-## Regenera el Excel y el informe desde un benchmark.json ya existente, sin
-## volver a entrenar. Util cuando cambia el formato de salida y repetir la
-## corrida costaria horas.
+## Regenerates the Excel file and the report from an existing benchmark.json, without
+## training again. Useful when the output format changes and repeating the
+## run would cost hours.
 var rebuild_only: bool = false
 var force_generations: int = -1
 var force_population: int = -1
@@ -58,9 +58,9 @@ func _ready() -> void:
 
 	print("=".repeat(70))
 	print("BENCHMARK SMART TOP DOWN")
-	print("  repeticiones=%d  paralelo=%d  aceleracion=x%.0f (%d ticks/s)  semilla=%d"
+	print("  repeats=%d  parallel=%d  speed-up=x%.0f (%d ticks/s)  seed=%d"
 			% [repeats, parallel, speed, Engine.physics_ticks_per_second, base_seed])
-	print("  salida=%s%s" % [out_dir, "  [MODO RAPIDO]" if quick else ""])
+	print("  output=%s%s" % [out_dir, "  [QUICK MODE]" if quick else ""])
 	print("=".repeat(70))
 
 	var matrix: Array = ExperimentMatrix.quick() if quick else ExperimentMatrix.ofat()
@@ -70,32 +70,32 @@ func _ready() -> void:
 		await _run_configuration(matrix[i], i, matrix.size())
 
 	_write_outputs()
-	print("\nListo en %.1f s. %d filas registradas."
+	print("\nDone in %.1f s. %d rows recorded."
 			% [(Time.get_ticks_msec() - _start_ms) / 1000.0, _recorder.size()])
 	_pool.shutdown()
 	get_tree().quit()
 
 
-## Acelera la simulacion subiendo la FRECUENCIA de physics, no Engine.time_scale.
+## Speeds up the simulation by raising the physics FREQUENCY, not Engine.time_scale.
 ##
-## Se midio: time_scale=40 da una aceleracion real de x1.2. En Godot 4,
-## time_scale escala el delta que reciben _process/_physics_process, pero no
-## hace que el motor ejecute mas pasos de fisica por segundo real, que es lo que
-## aqui hace falta. Subir physics_ticks_per_second si multiplica los pasos.
+## It was measured: time_scale=40 gives a real speed-up of x1.2. In Godot 4,
+## time_scale scales the delta that _process/_physics_process receive, but it does not
+## make the engine run more physics steps per real second, which is what
+## is needed here. Raising physics_ticks_per_second does multiply the steps.
 ##
-## Es seguro precisamente por la decision de GameConfig: la simulacion avanza
-## con SIM_DT fijo (1/60) e ignora el delta del motor, asi que 3600 pasos por
-## segundo real siguen representando 60 segundos de juego por segundo real, con
-## resultados identicos a velocidad normal. Si la logica usara el delta del
-## motor, esto cambiaria la fisica del juego.
+## It is safe precisely because of the GameConfig decision: the simulation advances
+## with a fixed SIM_DT (1/60) and ignores the engine's delta, so 3600 steps per
+## real second still represent 60 seconds of game per real second, with
+## results identical to normal speed. If the logic used the engine's
+## delta, this would change the game's physics.
 func _apply_acceleration() -> void:
-	# Sin sonido en el barrido: son decenas de miles de episodios en headless y
-	# cada disparo intentaria reproducir un efecto.
+	# No sound in the sweep: it is tens of thousands of headless episodes and
+	# every shot would try to play an effect.
 	Audio.enabled = false
 	Engine.max_fps = 0
 	Engine.physics_ticks_per_second = int(GameConfig.TICKS_PER_SECOND * speed)
-	# Permite rafagas grandes de pasos por frame; sin esto el motor descarta
-	# tiempo acumulado y la aceleracion se queda muy por debajo de lo pedido.
+	# Allows large bursts of steps per frame; without this the engine drops
+	# accumulated time and the speed-up stays far below what was asked for.
 	Engine.max_physics_steps_per_frame = maxi(256, int(speed) * 8)
 
 
@@ -105,17 +105,17 @@ func _run_configuration(entry: Dictionary, index: int, total: int) -> void:
 	var value := str(entry["valor"])
 	var tag := "%s=%s" % [variable, value]
 
-	print("\n[%d/%d] Configuracion %s  (%s)" % [index + 1, total, tag, config.label()])
+	print("\n[%d/%d] Configuration %s  (%s)" % [index + 1, total, tag, config.label()])
 
-	# Misma semilla base para todas las configuraciones: la diferencia entre
-	# ellas debe venir de la variable barrida, no de haber tenido mas suerte.
+	# Same base seed for all configurations: the difference between
+	# them must come from the swept variable, not from having had more luck.
 	Rng.reseed(base_seed)
 
 	var best: Genome = null
 	if only_eval:
 		var net := NeuralNetwork.new(config.topology())
 		best = Genome.create(net.param_count(), config.init_mode, config.init_scale)
-		print("  (--only-eval: pesos aleatorios, sin entrenar)")
+		print("  (--only-eval: random weights, no training)")
 	else:
 		var trainer := Trainer.new(config, _pool)
 		add_child(trainer)
@@ -127,21 +127,21 @@ func _run_configuration(entry: Dictionary, index: int, total: int) -> void:
 				"%s/genoma_%s_%s.json" % [out_dir, variable, value],
 				best.to_dict())
 		trainer.queue_free()
-		print("  Entrenamiento terminado. Fitness del mejor: %.2f" % best.fitness)
+		print("  Training finished. Best fitness: %.2f" % best.fitness)
 
 	await _evaluate(config, best, variable, value)
 
 
-## Corre los 10 escenarios x N repeticiones para una configuracion.
+## Runs the 10 scenarios x N repetitions for one configuration.
 func _evaluate(config: GAConfig, genome: Genome, variable: String, value: String) -> void:
 	var config_columns := config.to_dict()
 	for rep in repeats:
 		var specs := ScenarioCatalog.all(config, genome)
 		for s_index in specs.size():
 			var s: ArenaSpec = specs[s_index]
-			# La semilla incluye la repeticion y el escenario: repeticiones
-			# distintas dan partidas distintas, pero la corrida entera se
-			# reproduce exactamente con la misma --seed.
+			# The seed includes the repetition and the scenario: different
+			# repetitions give different matches, but the whole run
+			# reproduces exactly with the same --seed.
 			s.seed = base_seed + rep * 7919 + s_index * 131
 		var results: Array = await _pool.run_batch(specs)
 		for r in results:
@@ -155,14 +155,14 @@ func _evaluate(config: GAConfig, genome: Genome, variable: String, value: String
 			row.merge(config_columns)
 			row.merge(r as Dictionary)
 			_recorder.add(row)
-		print("  repeticion %d/%d completada (%d escenarios)" % [rep + 1, repeats, results.size()])
+		print("  repetition %d/%d done (%d scenarios)" % [rep + 1, repeats, results.size()])
 
 
 func _write_outputs() -> void:
-	# La mezcla de acciones se reparte en columnas ANTES de guardar nada, para
-	# que el CSV, el JSON y el Excel tengan la misma forma. Cuando el CSV
-	# guardaba un JSON dentro de una celda y el Excel columnas sueltas, verificar
-	# en el CSV una observacion del informe obligaba a parsear a mano.
+	# The action mix is split into columns BEFORE saving anything, so
+	# the CSV, the JSON and the Excel file have the same shape. When the CSV
+	# kept a JSON inside a cell and the Excel file loose columns, checking
+	# a report observation in the CSV required parsing by hand.
 	var expandidas := _expand_action_mix(_recorder.rows)
 	_recorder.replace_rows(expandidas)
 
@@ -171,19 +171,19 @@ func _write_outputs() -> void:
 	var report := QualitativeReport.generate(_recorder.rows)
 	MetricsRecorder.save_text("%s/benchmark_cualitativo.md" % out_dir, report)
 	_write_xlsx()
-	print("\nArchivos escritos:")
+	print("\nFiles written:")
 	print("  %s/benchmark.csv" % out_dir)
 	print("  %s/benchmark.json" % out_dir)
 	print("  %s/benchmark.xlsx" % out_dir)
 	print("  %s/benchmark_cualitativo.md" % out_dir)
 
 
-## Columnas que se muestran como porcentaje (el valor viaja como fraccion 0..1).
+## Columns shown as a percentage (the value travels as a fraction 0..1).
 const PERCENT_COLUMNS := [
 	"tasa_exito", "ratio_victorias", "tasa_seleccion", "tasa_mutacion",
 ]
-## Columnas que son cuentas enteras. Se declaran porque al releer desde JSON
-## todo numero vuelve como float y "repeticion 0.00" se ve mal.
+## Columns that are integer counts. They are declared because when reread from JSON
+## every number comes back as a float and "repeticion 0.00" looks bad.
 const INT_COLUMNS := [
 	"repeticion", "num_pobladores", "generaciones", "elite", "corridas",
 	"episodios_por_individuo", "tam_torneo", "semilla", "ticks",
@@ -236,7 +236,7 @@ func _add_qualitative_sheet(w: XlsxWriter) -> void:
 	)
 
 
-## Convierte una lista de diccionarios en hoja, con los formatos por columna.
+## Turns a list of dictionaries into a sheet, with per-column formats.
 func _add_sheet(w: XlsxWriter, sheet_name: String, records: Array) -> void:
 	if records.is_empty():
 		return
@@ -285,9 +285,9 @@ func _formats_for(columns: Array, rows: Array) -> Array:
 	return out
 
 
-## Saca `mezcla_acciones` de su celda JSON y la reparte en una columna por
-## accion. Un diccionario serializado dentro de una celda no se puede ordenar,
-## filtrar ni graficar; en columnas si.
+## Takes `mezcla_acciones` out of its JSON cell and splits it into one column per
+## action. A dictionary serialized inside a cell cannot be sorted,
+## filtered or charted; in columns it can.
 func _expand_action_mix(rows: Array) -> Array:
 	var out: Array = []
 	for r in rows:
@@ -301,22 +301,22 @@ func _expand_action_mix(rows: Array) -> Array:
 	return out
 
 
-## Recarga las filas de un benchmark.json anterior y reescribe las salidas.
+## Reloads the rows of an earlier benchmark.json and rewrites the outputs.
 func _rebuild_from_json() -> void:
 	var path := "%s/benchmark.json" % out_dir
 	if not FileAccess.file_exists(path):
-		push_error("No existe %s; no hay nada que regenerar." % path)
+		push_error("%s does not exist; there is nothing to regenerate." % path)
 		return
 	var f := FileAccess.open(path, FileAccess.READ)
 	var parsed = JSON.parse_string(f.get_as_text())
 	f.close()
 	if not (parsed is Array):
-		push_error("%s no contiene un array de resultados." % path)
+		push_error("%s does not contain an array of results." % path)
 		return
 	for row in parsed:
 		if row is Dictionary:
 			_recorder.add(row)
-	print("Regenerando salidas desde %d filas de %s" % [_recorder.size(), path])
+	print("Regenerating outputs from %d rows of %s" % [_recorder.size(), path])
 	_write_outputs()
 
 
@@ -327,8 +327,8 @@ func _apply_overrides(matrix: Array) -> void:
 		var c: GAConfig = entry["config"]
 		if force_generations > 0:
 			c.generations = force_generations
-		# No pisa la poblacion en la propia variante que barre poblacion: seria
-		# anular el experimento.
+		# It does not override the population in the variant that sweeps population itself: that would
+		# cancel the experiment.
 		if force_population > 0 and str(entry["variable"]) != "num_pobladores":
 			c.population_size = force_population
 
@@ -358,7 +358,7 @@ func _parse_args() -> void:
 				i += 1; out_dir = str(args[i])
 			_:
 				if a.begins_with("--"):
-					push_warning("Opcion desconocida: %s" % a)
+					push_warning("Unknown option: %s" % a)
 		i += 1
 	if quick:
 		repeats = mini(repeats, 2)

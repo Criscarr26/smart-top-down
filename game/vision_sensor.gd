@@ -1,11 +1,11 @@
 class_name VisionSensor
 extends RefCounted
-## Deteccion estilo Hotline Miami: cono de vision frontal + linea de vista
-## bloqueada por paredes. NO es un radio circular simple.
+## Hotline Miami-style detection: a front vision cone + line of sight
+## blocked by walls. It is NOT a simple circular radius.
 ##
-## Mantiene ademas una memoria corta: tras perder de vista al objetivo el
-## enemigo sigue sabiendo su ultima posicion conocida durante unos ticks, para
-## que no se "olvide" instantaneamente al cruzar una columna.
+## It also keeps a short memory: after losing sight of the target the
+## enemy still knows its last known position for a few ticks, so
+## it does not "forget" instantly when the target crosses behind a pillar.
 
 var actor: Actor
 var vision_range: float = GameConfig.VISION_RANGE
@@ -22,7 +22,7 @@ func _init(owner_actor: Actor) -> void:
 	actor = owner_actor
 
 
-## Recalcula la percepcion de este tick contra el objetivo dado.
+## Recomputes this tick's perception against the given target.
 func update(candidate: Actor) -> void:
 	target = candidate
 	visible_now = _check_visible(candidate)
@@ -33,7 +33,7 @@ func update(candidate: Actor) -> void:
 		_memory_left -= 1
 
 
-## True si lo ve ahora mismo o si lo recuerda de hace poco.
+## True if it sees it right now or remembers it from a moment ago.
 func is_aware() -> bool:
 	return visible_now or _memory_left > 0
 
@@ -58,15 +58,15 @@ func _check_visible(candidate: Actor) -> bool:
 	var dist := to_target.length()
 	if dist > vision_range:
 		return false
-	# Dentro del cono frontal. A quemarropa el cono se ignora: si lo tienes
-	# encima lo notas aunque este a tu espalda.
+	# Inside the front cone. At point-blank range the cone is ignored: if it is
+	# right on top of you, you notice it even if it is behind you.
 	if dist > GameConfig.MELEE_RANGE and absf(actor.facing.angle_to(to_target)) > half_angle:
 		return false
 	return has_line_of_sight(actor, candidate.global_position)
 
 
-## Raycast contra la capa de mundo. Estatico para que tambien lo use la red
-## neuronal (sensor 4: linea de vision libre al jugador).
+## Raycast against the world layer. Static so the neural
+## network can use it too (sensor 4: clear line of sight to the player).
 static func has_line_of_sight(from_actor: Actor, to_point: Vector2) -> bool:
 	if from_actor == null or not is_instance_valid(from_actor):
 		return false

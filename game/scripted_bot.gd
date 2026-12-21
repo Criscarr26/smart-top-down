@@ -1,20 +1,20 @@
 class_name ScriptedBot
 extends Actor
-## Sustituto automatizado del jugador humano en el benchmark.
+## Automated stand-in for the human player in the benchmark.
 ##
-## LIMITACION CONOCIDA, declarada explicitamente: los escenarios 4 y 10 son
-## "jugador humano vs agente".
-## Un humano no se puede meter en un barrido de miles de partidas headless, asi
-## que se sustituye por este bot de reglas fijas con ruido acotado. Los
-## resultados de esos dos escenarios miden al agente contra un oponente
-## HUMANO-SIMULADO, no contra una persona. En el informe deben reportarse como
-## tales, y complementarse con las partidas contra humano real que si se juegan
-## a mano en el benchmark cualitativo.
+## KNOWN LIMITATION, stated explicitly: scenarios 4 and 10 are
+## "human player vs agent".
+## A human cannot be put into a sweep of thousands of headless matches, so
+## it is replaced by this fixed-rule bot with bounded noise. The
+## results of those two scenarios measure the agent against a
+## SIMULATED-HUMAN opponent, not against a person. The report must present them as
+## such, and complement them with the matches against a real human that are played
+## by hand in the qualitative benchmark.
 ##
-## El bot mezcla las tres tacticas que usa un jugador promedio: mantener
-## distancia y disparar, entrar a melee cuando el rival esta debil, y bloquear
-## cuando le llueve encima. El ruido viene de Rng (con semilla), no de randf(),
-## para que las corridas sean reproducibles.
+## The bot mixes the three tactics an average player uses: keeping
+## distance and shooting, going into melee when the rival is weak, and blocking
+## when things rain down on it. The noise comes from Rng (seeded), not randf(),
+## so the runs are reproducible.
 
 var nav: NavGrid
 var pathing: PathfindingComponent
@@ -22,19 +22,19 @@ var vision: VisionSensor
 var target: Actor = null
 var level_potions: Array = []
 
-## Distancia a la que intenta pelear.
+## Distance at which it tries to fight.
 var preferred_range: float = 170.0
-## Probabilidad por tick de cambiar el sentido del "strafe".
+## Probability per tick of changing the strafe direction.
 var strafe_flip_chance: float = 0.02
 
 var _strafe_sign: float = 1.0
 var _reaction_ticks: int = 0
-## Retardo de reaccion humano simulado, en ticks (~130 ms).
+## Simulated human reaction delay, in ticks (~130 ms).
 const REACTION_DELAY := 8
 
 
 func configure(p_nav: NavGrid, p_potions: Array) -> void:
-	display_name = "Bot (humano simulado)"
+	display_name = "Bot (simulated human)"
 	sprite_kind = "player"
 	body_color = Color(0.35, 0.85, 0.95)
 	max_health = GameConfig.PLAYER_MAX_HEALTH
@@ -45,14 +45,14 @@ func configure(p_nav: NavGrid, p_potions: Array) -> void:
 	can_defend = true
 	max_shield = GameConfig.MAX_SHIELD
 	shield = max_shield
-	auto_use_potions = false   # decide por si mismo, como un jugador
+	auto_use_potions = false   # decides by itself, like a player
 	setup_team(Team.PLAYER)
 	nav = p_nav
 	level_potions = p_potions
 	pathing = PathfindingComponent.new(self, p_nav)
 	vision = VisionSensor.new(self)
-	# El bot tiene vision omnidireccional: un humano mueve la camara, y el cono
-	# frontal lo dejaria en desventaja artificial frente al agente.
+	# The bot has omnidirectional vision: a human moves the camera, and the front
+	# cone would put it at an artificial disadvantage against the agent.
 	vision.half_angle = PI
 
 
@@ -61,7 +61,7 @@ func think(_delta: float) -> void:
 		return
 	vision.update(target)
 
-	# Curarse es lo primero que hace un jugador con poca vida.
+	# Healing is the first thing a player with low health does.
 	if is_low_health() and potions > 0:
 		if try_use_potion():
 			return
@@ -70,7 +70,7 @@ func think(_delta: float) -> void:
 		_wander()
 		return
 
-	# Retardo de reaccion: no responde en el mismo tick en que aparece la amenaza.
+	# Reaction delay: it does not respond on the same tick the threat appears.
 	if _reaction_ticks < REACTION_DELAY:
 		_reaction_ticks += 1
 		_retreat_slightly()
@@ -80,18 +80,18 @@ func think(_delta: float) -> void:
 	var to_target: Vector2 = target.global_position - global_position
 	face_towards(target.global_position)
 
-	# Bajo presion y sin poder curarse: bloquea.
+	# Under pressure and unable to heal: it blocks.
 	if health_fraction() < 0.3 and dist < 70.0 and not is_shield_broken():
 		set_defending(true)
 		return
 
-	# Rival debilitado y cerca: entra a rematar cuerpo a cuerpo.
+	# Rival weakened and close: it goes in to finish it in melee.
 	if dist <= GameConfig.MELEE_RANGE * 0.9 and target.health_fraction() < 0.5:
 		stop()
 		try_melee(to_target)
 		return
 
-	# Se le echaron encima: se quita de en medio pegando.
+	# They are on top of it: it gets out of the way by hitting.
 	if dist <= GameConfig.MELEE_RANGE * 0.9:
 		try_melee(to_target)
 
@@ -101,8 +101,8 @@ func think(_delta: float) -> void:
 	_maintain_range(dist, to_target)
 
 
-## Se acerca o se aleja para quedarse en su distancia preferida, con strafe
-## lateral encima para no ser un blanco fijo.
+## It moves closer or farther to stay at its preferred distance, with lateral
+## strafe on top so it is not a fixed target.
 func _maintain_range(dist: float, to_target: Vector2) -> void:
 	if _rand() < strafe_flip_chance:
 		_strafe_sign = -_strafe_sign
@@ -117,8 +117,8 @@ func _maintain_range(dist: float, to_target: Vector2) -> void:
 	if desired.length_squared() < 0.0001:
 		stop()
 		return
-	# Solo se mueve si el destino inmediato es transitable: evita frotarse
-	# contra las paredes y contra las puas.
+	# It only moves if the immediate destination is walkable: it avoids rubbing
+	# against walls and spikes.
 	var probe := global_position + desired.normalized() * GameConfig.CELL_SIZE
 	if not nav.is_walkable_world(probe):
 		_strafe_sign = -_strafe_sign
@@ -142,7 +142,7 @@ func _retreat_slightly() -> void:
 		move_in_direction(away)
 
 
-## Sin amenaza a la vista: recoge pociones si las hay, si no deambula.
+## No threat in sight: it picks up potions if there are any, otherwise it wanders.
 func _wander() -> void:
 	_reaction_ticks = 0
 	var potion := _nearest_potion()
@@ -164,12 +164,12 @@ func _nearest_potion() -> Potion:
 	return Steering.nearest_potion(global_position, level_potions)
 
 
-## Aleatoriedad del generador de la arena (ver la nota en Actor.rng).
+## Randomness from the arena's generator (see the note in Actor.rng).
 func _rand() -> float:
 	return rng.randf() if rng != null else Rng.randf()
 
 
-## Rompe las referencias ciclicas (ver Actor.dispose).
+## Breaks the cyclic references (see Actor.dispose).
 func dispose() -> void:
 	if pathing != null:
 		pathing.actor = null

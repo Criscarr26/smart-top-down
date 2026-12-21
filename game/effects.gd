@@ -1,16 +1,16 @@
 class_name Effects
 extends Node2D
-## Capa de efectos de la partida: numeros de dano, chispas de impacto y
-## estallido de muerte.
+## The match's effects layer: damage numbers, impact sparks and
+## death burst.
 ##
-## SOLO PRESENTACION. No forma parte de la simulacion y no existe durante el
-## barrido: el Arena no la crea, la crea quien dibuja la partida. Por eso puede
-## usar el `delta` real del motor y randf() global sin romper la reproducibilidad
-## de nada -- ninguna de las dos cosas alimenta jamas un resultado.
+## PRESENTATION ONLY. It is not part of the simulation and does not exist during the
+## sweep: the Arena does not create it, whoever draws the match does. That is why it can
+## use the engine's real `delta` and global randf() without breaking the reproducibility
+## of anything -- neither of the two ever feeds a result.
 ##
-## Todo se dibuja desde un unico _draw en vez de crear un nodo por particula. Un
-## combate con seis enemigos genera cientos de chispas por segundo, y otros
-## tantos nodos serian mas coste de arbol que de dibujado.
+## Everything is drawn from a single _draw instead of creating a node per particle. A
+## fight with six enemies produces hundreds of sparks per second, and as many
+## nodes would cost more in the tree than in drawing.
 
 const DURACION_NUMERO := 0.85
 const DURACION_CHISPA := 0.45
@@ -21,8 +21,8 @@ var _particulas: Array = []  # {pos, vel, color, radio, t, vida}
 
 
 func _ready() -> void:
-	# Por encima de los actores, para que un numero no quede tapado por el
-	# cuerpo del enemigo al que se le acaba de pegar.
+	# Above the actors, so a number is not hidden by the
+	# body of the enemy that was just hit.
 	z_index = 100
 
 
@@ -33,8 +33,8 @@ func _process(delta: float) -> void:
 	for i in range(_numeros.size() - 1, -1, -1):
 		var n: Dictionary = _numeros[i]
 		n["t"] += delta
-		# Sube y frena: el movimiento constante se lee como un sprite, el
-		# desacelerado se lee como un impacto.
+		# Rises and slows down: constant motion reads as a sprite,
+		# decelerated motion reads as an impact.
 		n["pos"] += Vector2(0.0, -46.0 * delta * (1.0 - n["t"] / DURACION_NUMERO))
 		if n["t"] >= DURACION_NUMERO:
 			_numeros.remove_at(i)
@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 		var p: Dictionary = _particulas[i]
 		p["t"] += delta
 		p["pos"] += p["vel"] * delta
-		p["vel"] *= 1.0 - minf(1.0, 6.0 * delta)   # rozamiento
+		p["vel"] *= 1.0 - minf(1.0, 6.0 * delta)   # friction
 		if p["t"] >= p["vida"]:
 			_particulas.remove_at(i)
 
@@ -60,9 +60,9 @@ func _draw() -> void:
 	for n in _numeros:
 		var t: float = clampf(n["t"] / DURACION_NUMERO, 0.0, 1.0)
 		var c: Color = n["color"]
-		c.a = 1.0 - t * t          # opaco al principio, se apaga al final
+		c.a = 1.0 - t * t          # opaque at first, fades at the end
 		var tam := int(round(15.0 - 3.0 * t))
-		# Sombra primero: sobre suelo claro un numero blanco se pierde.
+		# Shadow first: on a light floor a white number gets lost.
 		draw_string(fuente, n["pos"] + Vector2(1, 1), str(n["texto"]),
 				HORIZONTAL_ALIGNMENT_CENTER, -1, tam, Color(0, 0, 0, c.a * 0.7))
 		draw_string(fuente, n["pos"], str(n["texto"]),
@@ -79,8 +79,8 @@ func numero(pos: Vector2, texto: String, color: Color) -> void:
 	queue_redraw()
 
 
-## Chispas de un golpe. `bloqueado` cambia el color para que se distinga de un
-## vistazo lo que entro de lo que paro el escudo.
+## Sparks from a hit. `bloqueado` changes the color so you can tell at a
+## glance what got through from what the shield stopped.
 func impacto(pos: Vector2, cantidad: int, color: Color) -> void:
 	for _i in cantidad:
 		if _particulas.size() >= MAX_ELEMENTOS:

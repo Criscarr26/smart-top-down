@@ -1,47 +1,47 @@
 class_name Player
 extends Actor
-## Jugador controlado por teclado + raton (twin-stick, como Hotline Miami):
-## las flechas mueven, el raton apunta.
+## Player controlled with keyboard + mouse (twin-stick, like Hotline Miami):
+## the arrow keys move, the mouse aims.
 ##
-## Controles:
-##   Flechas       mover (4 direcciones cardinales, combinables en diagonal)
-##   Espacio       impulso rapido en la direccion del movimiento
-##   Click izq.    ataque melee en la direccion del raton
-##   Click der.    ataque a distancia en la direccion del raton
-##   Shift         defender (inmoviliza, gasta escudo)
-##   Q             usar pocion del inventario
+## Controls:
+##   Arrows        move (4 cardinal directions, combinable diagonally)
+##   Space         quick dash in the direction of movement
+##   Left click    melee attack toward the mouse
+##   Right click   ranged attack toward the mouse
+##   Shift         defend (immobilizes, uses shield)
+##   Q             use a potion from the inventory
 ##
-## NOTA DE ALCANCE: todo lo que se anada aqui es seguro para el benchmark. El
-## barrido nunca instancia un Player -- sus escenarios usan ScriptedBot como
-## sustituto del humano (ArenaSpec.Opponent.BOT) o ningun oponente humano en
-## absoluto. Por eso el impulso puede existir sin invalidar las 800 filas del
-## Excel ya entregado: no aparece en ninguna de ellas.
+## SCOPE NOTE: everything added here is safe for the benchmark. The
+## sweep never instances a Player -- its scenarios use ScriptedBot as a
+## stand-in for the human (ArenaSpec.Opponent.BOT) or no human opponent at
+## all. That is why the dash can exist without invalidating the 800 rows of the
+## already delivered Excel file: it does not appear in any of them.
 
-## Duracion del impulso, en ticks. Corto a proposito: es para esquivar un
-## proyectil o cruzar un pasillo batido, no para viajar.
+## Dash duration, in ticks. Short on purpose: it is for dodging a
+## projectile or crossing a covered corridor, not for traveling.
 const DASH_TICKS := 10                 # ~0.17 s
 const DASH_SPEED_SCALE := 3.2
 const DASH_COOLDOWN_TICKS := 72        # 1.2 s
 
 var aim_direction: Vector2 = Vector2.RIGHT
 
-## Ticks que le quedan al impulso en curso (0 = no esta impulsandose).
+## Ticks left in the current dash (0 = not dashing).
 var dash_ticks: int = 0
 var dash_cd: int = 0
 var _dash_dir: Vector2 = Vector2.RIGHT
-## Posiciones recientes para la estela. Solo presentacion.
+## Recent positions for the trail. Presentation only.
 var _rastro: Array = []
 
 
 func configure() -> void:
-	display_name = "Jugador"
+	display_name = "Player"
 	sprite_kind = "player"
 	body_color = Color(0.35, 0.85, 0.95)
 	max_health = GameConfig.PLAYER_MAX_HEALTH
 	health = max_health
 	move_speed = GameConfig.PLAYER_SPEED
-	# Mas agil que cualquier enemigo: la ventaja del jugador es el control, no
-	# las estadisticas. Alcanza el maximo en ~0.10 s y frena en ~0.06 s.
+	# More agile than any enemy: the player's edge is control, not
+	# stats. Reaches top speed in ~0.10 s and stops in ~0.06 s.
 	accel = 1650.0
 	friction = 2600.0
 	melee_damage = GameConfig.PLAYER_MELEE_DAMAGE
@@ -49,37 +49,37 @@ func configure() -> void:
 	can_defend = true
 	max_shield = GameConfig.MAX_SHIELD
 	shield = max_shield
-	auto_use_potions = false   # el jugador decide cuando usarlas
+	auto_use_potions = false   # the player decides when to use them
 	setup_team(Team.PLAYER)
 
 
-## Fraccion de recarga del impulso, para la barra del HUD. 1.0 = listo.
+## Dash recharge fraction, for the HUD bar. 1.0 = ready.
 func dash_ready_fraction() -> float:
 	if dash_cd <= 0:
 		return 1.0
 	return 1.0 - float(dash_cd) / float(DASH_COOLDOWN_TICKS)
 
 
-## Capa de decision. La llama el Arena una vez por tick.
+## Decision layer. The Arena calls it once per tick.
 func think(_delta: float) -> void:
 	if not alive:
 		return
 
-	# Los contadores bajan aqui y no en _process: think() corre exactamente una
-	# vez por tick de simulacion, asi que el impulso dura lo mismo a cualquier
-	# velocidad del motor. En _process dependeria de los fotogramas por segundo.
+	# The counters go down here and not in _process: think() runs exactly once
+	# per simulation tick, so the dash lasts the same at any
+	# engine speed. In _process it would depend on frames per second.
 	dash_cd = maxi(0, dash_cd - 1)
 
 	_update_aim()
 	_actualizar_rastro()
 
-	# El impulso manda mientras dura: ni ataca ni defiende, solo se desplaza.
-	# Es lo que le da su coste y lo convierte en una decision.
+	# The dash takes over while it lasts: no attacking or defending, only moving.
+	# That is what gives it its cost and turns it into a decision.
 	#
-	# Usa impulse() y no move_in_direction(): con aceleracion normal el arranque
-	# se comeria la mitad de los 10 ticks y el impulso se sentiria como "correr
-	# un poco mas". Saltandose la rampa, sale disparado desde el primer tick, que
-	# es justo lo que permite salir de una inercia que no se puede cancelar.
+	# It uses impulse() and not move_in_direction(): with normal acceleration the start
+	# would eat half of the 10 ticks and the dash would feel like "running
+	# a bit more". Skipping the ramp, it shoots off from the first tick, which
+	# is exactly what lets you escape inertia that cannot be cancelled.
 	if dash_ticks > 0:
 		dash_ticks -= 1
 		impulse(_dash_dir, move_speed * DASH_SPEED_SCALE)
@@ -92,23 +92,23 @@ func think(_delta: float) -> void:
 	)
 
 	if Input.is_action_just_pressed("dash") and dash_cd == 0:
-		# Sin teclas de movimiento, el impulso sale hacia donde apunta el raton:
-		# asi nunca se queda "sin direccion" y falla en seco.
+		# With no movement keys, the dash goes where the mouse points:
+		# that way it is never left "without a direction" and fails dead.
 		_dash_dir = move.normalized() if move.length_squared() > 0.0001 else aim_direction
 		dash_ticks = DASH_TICKS
 		dash_cd = DASH_COOLDOWN_TICKS
 		Audio.play("dash", global_position)
 		return
 
-	# Defender inmoviliza, asi que se evalua antes que el movimiento.
+	# Defending immobilizes, so it is evaluated before movement.
 	if Input.is_action_pressed("defend") and not is_shield_broken():
 		set_defending(true)
 		facing = aim_direction
 		return
 
 	if move.length_squared() > 0.0001:
-		# Se mueve con las flechas pero encara hacia el raton: el cuerpo va a un
-		# lado y el arma apunta a otro, que es lo que hace bueno el twin-stick.
+		# It moves with the arrows but faces the mouse: the body goes one
+		# way and the weapon points another, which is what makes twin-stick good.
 		var previous_facing := aim_direction
 		move_in_direction(move)
 		facing = previous_facing
@@ -147,7 +147,7 @@ func _draw() -> void:
 	super._draw()
 	if not alive:
 		return
-	# Estela del impulso: copias desvanecidas de las posiciones recientes.
+	# Dash trail: faded copies of the recent positions.
 	for i in _rastro.size():
 		var alpha := 0.30 * (1.0 - float(i) / float(maxi(1, _rastro.size())))
 		var local: Vector2 = (_rastro[i] as Vector2) - global_position

@@ -40,7 +40,7 @@ class AnalyzeResultsTests(unittest.TestCase):
 
     def test_missing_benchmark_file_has_actionable_error(self):
         with tempfile.TemporaryDirectory() as folder:
-            with self.assertRaisesRegex(SystemExit, "No existe"):
+            with self.assertRaisesRegex(SystemExit, "File not found"):
                 analyze_results.load(Path(folder))
 
     def test_missing_required_column_has_actionable_error(self):
@@ -48,7 +48,7 @@ class AnalyzeResultsTests(unittest.TestCase):
             results = Path(folder)
             (results / "benchmark.csv").write_text("ganador\nagente\n", encoding="utf-8")
 
-            with self.assertRaisesRegex(SystemExit, "faltan columnas requeridas"):
+            with self.assertRaisesRegex(SystemExit, "missing required columns"):
                 analyze_results.load(results)
 
     def test_cli_writes_tables_and_charts_to_requested_directory(self):
@@ -63,7 +63,7 @@ class AnalyzeResultsTests(unittest.TestCase):
                 check=True,
             )
 
-            self.assertIn("Cargadas", completed.stdout)
+            self.assertIn("Loaded", completed.stdout)
             for filename in (
                 "tabla_escenario_x_variable.csv",
                 "tabla_por_escenario.csv",

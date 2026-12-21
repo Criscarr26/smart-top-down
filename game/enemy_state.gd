@@ -1,11 +1,11 @@
 class_name EnemyState
 extends RefCounted
-## Clase base de la maquina de estados finita.
+## Base class of the finite state machine.
 ##
-## La firma update(delta) se conserva por legibilidad y porque es la convencion
-## de FSM, pero el valor que llega SIEMPRE es GameConfig.SIM_DT, nunca el delta
-## del motor. Los estados que necesiten medir tiempo deben usar
-## machine.ticks_in_state, no acumular delta.
+## The update(delta) signature is kept for readability and because it is the FSM
+## convention, but the value that arrives is ALWAYS GameConfig.SIM_DT, never the engine's
+## delta. States that need to measure time must use
+## machine.ticks_in_state, not accumulate delta.
 
 var enemy: Enemy
 var machine: StateMachine
@@ -17,22 +17,22 @@ func setup(p_enemy: Enemy, p_machine: StateMachine) -> void:
 	machine = p_machine
 
 
-## Se ejecuta una vez al entrar al estado.
+## Runs once when entering the state.
 func enter() -> void:
 	pass
 
 
-## Se ejecuta una vez por tick de simulacion mientras el estado esta activo.
+## Runs once per simulation tick while the state is active.
 func update(_delta: float) -> void:
 	pass
 
 
-## Se ejecuta una vez al salir del estado.
+## Runs once when leaving the state.
 func exit() -> void:
 	pass
 
 
-# --- Ayudas comunes a varios estados -----------------------------------------
+# --- Helpers shared by several states ----------------------------------------
 
 func target() -> Actor:
 	return enemy.target
@@ -46,9 +46,9 @@ func aware() -> bool:
 	return enemy.vision.is_aware()
 
 
-## Transicion compartida por todos los tipos que pueden curarse: si la salud
-## esta baja y hay una pocion alcanzable, ir por ella tiene prioridad sobre
-## seguir peleando.
+## Transition shared by all the types that can heal: if health
+## is low and there is a reachable potion, going for it takes priority over
+## continuing to fight.
 func try_transition_to_potion() -> bool:
 	if not enemy.profile.can_seek_potion:
 		return false

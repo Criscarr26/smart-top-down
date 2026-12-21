@@ -1,7 +1,7 @@
 class_name Mutation
 extends RefCounted
-## Tecnicas de mutacion. Se implementan dos para poder compararlas; son la
-## variable (v) del benchmark cuantitativo.
+## Mutation techniques. Two are implemented so they can be compared; they are
+## variable (v) of the quantitative benchmark.
 
 enum Mode { GAUSSIAN, RANDOM_RESET }
 
@@ -22,10 +22,10 @@ static func mode_from_name(text: String) -> int:
 	return Mode.GAUSSIAN
 
 
-## Muta el genoma EN SITIO.
-##   rate     probabilidad por peso de ser mutado
-##   strength desviacion tipica (GAUSSIAN) o amplitud del nuevo valor (RESET)
-##   frozen indices excluidos de la mutacion (la congelacion de sensores irrelevantes)
+## Mutates the genome IN PLACE.
+##   rate     probability per weight of being mutated
+##   strength standard deviation (GAUSSIAN) or range of the new value (RESET)
+##   frozen   indexes excluded from mutation (irrelevant-sensor freezing)
 static func apply(genome: Genome, mode: int, rate: float, strength: float,
 		frozen: Dictionary = {}) -> void:
 	match mode:
@@ -35,8 +35,8 @@ static func apply(genome: Genome, mode: int, rate: float, strength: float,
 			_gaussian(genome, rate, strength, frozen)
 
 
-## Gaussiana: suma ruido normal al peso existente. Exploracion local -- afina
-## una politica que ya funciona sin destruirla.
+## Gaussian: adds normal noise to the existing weight. Local exploration -- it refines
+## a policy that already works without destroying it.
 static func _gaussian(genome: Genome, rate: float, strength: float, frozen: Dictionary) -> void:
 	for i in genome.size():
 		if frozen.has(i):
@@ -46,9 +46,9 @@ static func _gaussian(genome: Genome, rate: float, strength: float, frozen: Dict
 					genome.params[i] + Rng.randfn(0.0, strength), -8.0, 8.0)
 
 
-## Reemplazo aleatorio: descarta el peso y pone uno nuevo al azar. Exploracion
-## global -- es lo que permite salir de un optimo local en el que la mutacion
-## gaussiana se quedaria dando vueltas.
+## Random reset: discards the weight and puts in a new random one. Global
+## exploration -- it is what allows escaping a local optimum where Gaussian
+## mutation would keep going in circles.
 static func _random_reset(genome: Genome, rate: float, strength: float, frozen: Dictionary) -> void:
 	for i in genome.size():
 		if frozen.has(i):
@@ -57,10 +57,10 @@ static func _random_reset(genome: Genome, rate: float, strength: float, frozen: 
 			genome.params[i] = Rng.randf_range(-strength, strength)
 
 
-## Construye el conjunto de indices congelados a partir de los sensores
-## irrelevantes de un nivel. Devuelve un Dictionary usado como set (la busqueda
-## por clave es O(1); con un Array seria O(n) por cada peso de cada individuo de
-## cada generacion).
+## Builds the set of frozen indexes from a level's irrelevant
+## sensors. Returns a Dictionary used as a set (lookup
+## by key is O(1); with an Array it would be O(n) for every weight of every individual of
+## every generation).
 static func frozen_set(net: NeuralNetwork, frozen_sensors: Array) -> Dictionary:
 	var out := {}
 	for s in frozen_sensors:

@@ -1,7 +1,7 @@
 class_name Crossover
 extends RefCounted
-## Tecnicas de cruce. Se implementan dos para poder compararlas; es la variable
-## (vii) del benchmark. Se implementan dos para poder comparar.
+## Crossover techniques. Two are implemented so they can be compared; it is variable
+## (vii) of the benchmark.
 
 enum Mode { UNIFORM, ONE_POINT }
 
@@ -22,9 +22,9 @@ static func mode_from_name(text: String) -> int:
 	return Mode.UNIFORM
 
 
-## `frozen` son indices de parametros que NO se recombinan: el hijo los hereda
-## siempre del primer padre. Implementa la congelacion de sensores irrelevantes (congelar
-## los sensores irrelevantes para el nivel).
+## `frozen` are parameter indexes that are NOT recombined: the child always inherits them
+## from the first parent. Implements irrelevant-sensor freezing (freezing
+## the sensors irrelevant to the level).
 static func combine(a: Genome, b: Genome, mode: int, frozen: Dictionary = {}) -> Genome:
 	match mode:
 		Mode.ONE_POINT:
@@ -33,9 +33,9 @@ static func combine(a: Genome, b: Genome, mode: int, frozen: Dictionary = {}) ->
 			return _uniform(a, b, frozen)
 
 
-## Cruce uniforme: para cada peso se elige al azar de que padre viene. Mezcla
-## mas agresivamente que el de un punto, lo que va bien aqui porque los pesos de
-## una red densa no tienen la contiguedad que si asume el cruce por bloques.
+## Uniform crossover: for each weight, which parent it comes from is chosen at random. It mixes
+## more aggressively than one-point crossover, which works well here because the weights of
+## a dense network lack the contiguity that block crossover does assume.
 static func _uniform(a: Genome, b: Genome, frozen: Dictionary) -> Genome:
 	var child := Genome.new()
 	var n := a.size()
@@ -48,7 +48,7 @@ static func _uniform(a: Genome, b: Genome, frozen: Dictionary) -> Genome:
 	return child
 
 
-## Cruce de un punto: corta el vector en una posicion y pega las dos mitades.
+## One-point crossover: cuts the vector at one position and joins the two halves.
 static func _one_point(a: Genome, b: Genome, frozen: Dictionary) -> Genome:
 	var child := Genome.new()
 	var n := a.size()

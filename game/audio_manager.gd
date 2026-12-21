@@ -1,18 +1,18 @@
 extends Node
-## Reproduccion de efectos de sonido. Autoload: Audio.
+## Sound effect playback. Autoload: Audio.
 ##
-## Queda DESACTIVADO por defecto y solo el nivel jugable lo enciende. El
-## benchmark corre decenas de miles de episodios en headless, donde cada
-## disparo intentaria instanciar un reproductor: apagarlo de raiz evita ese
-## coste y evita que un barrido de 11 horas intente sonar.
+## It is OFF by default and only the playable level turns it on. The
+## benchmark runs tens of thousands of headless episodes, where every
+## shot would try to instance a player: switching it off at the root avoids that
+## cost and keeps an 11-hour sweep from trying to make sound.
 ##
-## Usa un pool fijo de reproductores. Sin el, una refriega con seis enemigos
-## disparando crea y destruye nodos cada pocos frames.
+## It uses a fixed pool of players. Without it, a skirmish with six enemies
+## shooting creates and destroys nodes every few frames.
 
 const POOL_SIZE := 16
-## Sonidos identicos disparados dentro de esta ventana se descartan. Sin esto,
-## tres enemigos disparando en el mismo tick suenan como un chasquido saturado
-## en vez de como tres disparos.
+## Identical sounds fired within this window are dropped. Without this,
+## three enemies shooting on the same tick sound like one saturated click
+## instead of three shots.
 const DEDUP_MS := 35
 
 var enabled: bool = false
@@ -24,8 +24,8 @@ var _last_played: Dictionary = {}
 
 
 func _ready() -> void:
-	# El pool se crea perezosamente en el primer play(); si el juego nunca
-	# suena (benchmark), no se instancia ni un solo reproductor.
+	# The pool is created lazily on the first play(); if the game never
+	# makes sound (benchmark), not a single player is instanced.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
@@ -40,7 +40,7 @@ func _ensure_pool() -> void:
 		_pool.append(p)
 
 
-## Reproduce un efecto en una posicion del mundo.
+## Plays an effect at a world position.
 func play(sound_name: String, position: Vector2 = Vector2.ZERO,
 		pitch_variation: float = 0.08) -> void:
 	if not enabled:
@@ -60,7 +60,7 @@ func play(sound_name: String, position: Vector2 = Vector2.ZERO,
 	player.stream = stream
 	player.global_position = position
 	player.volume_db = volume_db
-	# Variacion de tono: el mismo WAV repetido cien veces cansa el oido.
+	# Pitch variation: the same WAV repeated a hundred times tires the ear.
 	player.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
 	player.play()
 

@@ -1,37 +1,37 @@
 class_name SimPool
 extends Node
-## Ejecuta lotes de episodios en paralelo.
+## Runs batches of episodes in parallel.
 ##
-## Cada ranura es un SubViewport con su PROPIO World2D. Eso es lo que da a cada
-## arena un espacio de fisica aislado: sin ello, los raycast y las consultas de
-## forma de una arena verian los cuerpos de las otras y todos los combates se
-## contaminarian entre si. Es el mecanismo que hace viable el barrido completo
-## del benchmark: N combates avanzan por cada tick del motor en vez de uno.
+## Each slot is a SubViewport with its OWN World2D. That is what gives each
+## arena an isolated physics space: without it, one arena's raycasts and shape
+## queries would see the bodies of the others and all the fights would
+## contaminate each other. It is the mechanism that makes the full benchmark sweep
+## viable: N fights advance per engine tick instead of one.
 ##
-## No usa hilos. Godot no permite tocar el arbol de escena desde hilos
-## secundarios, asi que el paralelismo aqui es de simulacion (N mundos por
-## tick), no de CPU. Para escalar mas alla se lanzan varios procesos de Godot.
+## It does not use threads. Godot does not allow touching the scene tree from secondary
+## threads, so the parallelism here is in simulation (N worlds per
+## tick), not CPU. To scale further, several Godot processes are launched.
 
 signal batch_finished(results: Array)
 signal episode_completed(index: int, result: Dictionary)
 
 var max_parallel: int = 8
 
-## Ranura que ademas se DIBUJA, para poder mirar un combate mientras corre el
-## lote. -1 = ninguna, que es lo que usa el barrido.
+## Slot that is also DRAWN, so a fight can be watched while the batch
+## runs. -1 = none, which is what the sweep uses.
 ##
-## Solo cambia la presentacion: `interactive` enciende los sprites, el _process
-## y el _draw de los actores, y ninguna de las tres cosas toca el estado de la
-## simulacion ni el generador aleatorio. Verificado midiendo: el mismo spec da
-## un resultado identico con la ranura visible y sin ella.
+## It only changes the presentation: `interactive` turns on the actors' sprites, _process
+## and _draw, and none of the three touches the simulation state
+## or the random generator. Verified by measuring: the same spec gives
+## an identical result with the slot visible and without it.
 var showcase_slot: int = -1
-## Se renderiza grande de una vez y luego se escala en cada sitio donde se
-## muestra (el recuadro del panel lo reduce, la ventana aparte lo agranda).
-## Cambiar el tamano en caliente obligaria a reencuadrar la camara a media
-## partida, y no compensa: es un render por fotograma, no por tick.
+## It is rendered large once and then scaled wherever it is
+## shown (the panel box shrinks it, the separate window enlarges it).
+## Changing the size on the fly would force reframing the camera mid-
+## match, and it is not worth it: it is one render per frame, not per tick.
 var showcase_size := Vector2i(900, 560)
-## Arena que se esta dibujando ahora mismo, para que la interfaz pueda decir de
-## que episodio se trata. null cuando esa ranura esta libre.
+## Arena being drawn right now, so the interface can say which
+## episode it is. null when that slot is free.
 var showcase_arena: Arena = null
 
 var _slots: Array = []
@@ -47,11 +47,11 @@ func _init(p_max_parallel: int = 8) -> void:
 	name = "SimPool"
 
 
-## Corre todos los specs y devuelve los resultados EN EL MISMO ORDEN.
-## Uso: `var results: Array = await pool.run_batch(specs)`
+## Runs all the specs and returns the results IN THE SAME ORDER.
+## Usage: `var results: Array = await pool.run_batch(specs)`
 func run_batch(specs: Array) -> Array:
 	if _running:
-		push_error("SimPool: ya hay un lote en curso")
+		push_error("SimPool: a batch is already running")
 		return []
 	_queue = specs.duplicate()
 	_results.clear()
@@ -62,7 +62,7 @@ func run_batch(specs: Array) -> Array:
 
 	if specs.is_empty():
 		_running = false
-		# Emision diferida para que el await del llamante ya este enganchado.
+		# Deferred emission so the caller's await is already hooked.
 		call_deferred("emit_signal", "batch_finished", [])
 		return await batch_finished
 
@@ -76,7 +76,7 @@ func _ensure_slots(count: int) -> void:
 	while _slots.size() < count:
 		var es_vitrina: bool = _slots.size() == showcase_slot
 		var vp := SubViewport.new()
-		# World2D propio = espacio de fisica aislado.
+		# Own World2D = isolated physics space.
 		vp.world_2d = World2D.new()
 		vp.disable_3d = true
 		vp.physics_object_picking = false
@@ -85,13 +85,13 @@ func _ensure_slots(count: int) -> void:
 			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		else:
 			vp.size = Vector2i(1, 1)
-			# Nada que renderizar: el barrido solo necesita la simulacion.
+			# Nothing to render: the sweep only needs the simulation.
 			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(vp)
 
-		# La camara y el overlay cuelgan del viewport y no de la arena: asi
-		# sobreviven a los episodios, que se crean y se destruyen uno detras de
-		# otro.
+		# The camera and the overlay hang off the viewport and not the arena: that way
+		# they survive the episodes, which are created and destroyed one after
+		# another.
 		var cam: Camera2D = null
 		var capa: AgentOverlay = null
 		if es_vitrina:
@@ -131,9 +131,9 @@ func _try_start(slot: Dictionary) -> void:
 			capa.limpiar()
 
 
-## Centra la camara en el nivel y ajusta el zoom para que quepa entero. Se
-## recalcula por episodio porque las etapas rotan entre niveles de distinto
-## tamano.
+## Centers the camera on the level and sets the zoom so it fits whole. It is
+## recomputed per episode because the stages rotate between levels of different
+## sizes.
 func _encuadrar(slot: Dictionary, arena: Arena) -> void:
 	var cam: Camera2D = slot.get("camera")
 	if cam == null:
@@ -147,14 +147,14 @@ func _encuadrar(slot: Dictionary, arena: Arena) -> void:
 	cam.zoom = Vector2(z, z)
 
 
-## Textura de la ranura visible, para colgarla de un TextureRect.
+## Texture of the visible slot, to hang it from a TextureRect.
 func showcase_texture() -> Texture2D:
 	if showcase_slot < 0 or showcase_slot >= _slots.size():
 		return null
 	return (_slots[showcase_slot]["viewport"] as SubViewport).get_texture()
 
 
-## Capa que dibuja los sensores y las decisiones del agente observado.
+## Layer that draws the sensors and decisions of the observed agent.
 func showcase_overlay() -> AgentOverlay:
 	if showcase_slot < 0 or showcase_slot >= _slots.size():
 		return null
@@ -172,15 +172,15 @@ func _on_episode_finished(result: Dictionary, slot: Dictionary) -> void:
 	if arena == showcase_arena:
 		showcase_arena = null
 	if arena != null and is_instance_valid(arena):
-		# remove_child INMEDIATO antes de liberar, no solo queue_free().
+		# IMMEDIATE remove_child before freeing, not just queue_free().
 		#
-		# queue_free() borra al final del frame, pero _try_start del siguiente
-		# episodio corre antes (la cola de mensajes diferidos se vacia antes que
-		# la de borrado). Con solo queue_free, la arena nueva se anadia al mismo
-		# SubViewport mientras la vieja seguia dentro, y durante un tick los dos
-		# combates compartian espacio de fisica: los raycast del episodio nuevo
-		# golpeaban paredes y cuerpos del anterior. Sacarla del arbol ya la
-		# desregistra del World2D.
+		# queue_free() deletes at the end of the frame, but the next episode's
+		# _try_start runs earlier (the deferred message queue is emptied before
+		# the deletion queue). With only queue_free, the new arena was added to the same
+		# SubViewport while the old one was still inside, and for one tick the two
+		# fights shared a physics space: the new episode's raycasts
+		# hit walls and bodies from the previous one. Taking it out of the tree already
+		# unregisters it from the World2D.
 		arena.dispose()
 		slot["viewport"].remove_child(arena)
 		arena.queue_free()
@@ -188,11 +188,11 @@ func _on_episode_finished(result: Dictionary, slot: Dictionary) -> void:
 	_pending -= 1
 	if _pending <= 0:
 		_running = false
-		# Diferido: dejar que el queue_free de la ultima arena se procese antes
-		# de que el llamante monte el siguiente lote.
+		# Deferred: let the last arena's queue_free be processed before
+		# the caller sets up the next batch.
 		call_deferred("emit_signal", "batch_finished", _results.duplicate())
 		return
-	# La ranura queda libre; arranca el siguiente spec en cuanto se limpie.
+	# The slot is free; start the next spec as soon as it is cleaned up.
 	call_deferred("_try_start", slot)
 
 

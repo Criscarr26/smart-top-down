@@ -1,21 +1,21 @@
 class_name Steering
 extends RefCounted
-## Utilidades de direccion compartidas por los enemigos FSM y el agente
-## entrenado. Ambos necesitan exactamente la misma logica de huida, y duplicarla
-## haria que el agente y el Tipo C huyeran distinto por accidente en vez de por
-## diseno.
+## Steering helpers shared by the FSM enemies and the trained
+## agent. Both need exactly the same flee logic, and duplicating it
+## would make the agent and Type C flee differently by accident instead of by
+## design.
 
 
-## Punto transitable alejandose de la amenaza.
+## Walkable point moving away from the threat.
 ##
-## Prueba la direccion opuesta y va abriendo el angulo. Sin esto, un actor que
-## huye contra una pared se queda vibrando pegado al muro: la direccion "lejos"
-## apunta a la pared, el movimiento se cancela, y no se recupera nunca.
+## It tries the opposite direction and keeps widening the angle. Without this, an actor that
+## flees into a wall ends up vibrating stuck to it: the "away" direction
+## points at the wall, the movement cancels out, and it never recovers.
 static func flee_point(from: Vector2, threat: Vector2, nav: NavGrid,
 		rng: RandomNumberGenerator = null) -> Vector2:
 	var away := from - threat
 	if away.length_squared() < 0.0001:
-		# Amenaza exactamente encima: hace falta una direccion arbitraria.
+		# Threat exactly on top: an arbitrary direction is needed.
 		var angle: float = rng.randf() * TAU if rng != null else Rng.randf() * TAU
 		away = Vector2.RIGHT.rotated(angle)
 	away = away.normalized()
@@ -29,7 +29,7 @@ static func flee_point(from: Vector2, threat: Vector2, nav: NavGrid,
 	return from
 
 
-## Pocion disponible mas cercana en linea recta, o null.
+## Nearest available potion in a straight line, or null.
 static func nearest_potion(from: Vector2, potions: Array) -> Potion:
 	var best: Potion = null
 	var best_d := INF

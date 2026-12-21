@@ -1,36 +1,36 @@
 class_name TrainingMetrics
 extends RefCounted
-## Acumula lo que ocurre durante una corrida de entrenamiento.
+## Accumulates what happens during a training run.
 ##
-## TODO sale de datos reales del Trainer: cada campo de aqui se calcula a partir
-## de los episodios que se simularon de verdad. No hay ni un contador decorativo;
-## si un dato no se puede medir, no aparece en el panel.
+## EVERYTHING comes from the Trainer's real data: every field here is computed from
+## the episodes that were really simulated. There is not a single decorative counter;
+## if a figure cannot be measured, it does not appear on the panel.
 ##
-## Separada del Trainer a proposito: el Trainer entrena, esto observa. Asi el
-## barrido del benchmark puede usar el Trainer sin arrastrar el coste de llevar
-## historiales que nadie va a mirar.
+## Kept apart from the Trainer on purpose: the Trainer trains, this observes. That way the
+## benchmark sweep can use the Trainer without dragging along the cost of keeping
+## histories nobody is going to look at.
 
 enum Estado { LISTO, ENTRENANDO, PAUSADO, DETENIDO, COMPLETADO, EVALUANDO }
 
 const NOMBRES_ESTADO := {
-	Estado.LISTO: "Listo",
-	Estado.ENTRENANDO: "Entrenando",
-	Estado.PAUSADO: "Pausado",
-	Estado.DETENIDO: "Detenido",
-	Estado.COMPLETADO: "Completado",
-	Estado.EVALUANDO: "Evaluando",
+	Estado.LISTO: "Ready",
+	Estado.ENTRENANDO: "Training",
+	Estado.PAUSADO: "Paused",
+	Estado.DETENIDO: "Stopped",
+	Estado.COMPLETADO: "Completed",
+	Estado.EVALUANDO: "Evaluating",
 }
 
 var estado: int = Estado.LISTO
 
-# --- Posicion en el curriculum ------------------------------------------------
+# --- Position in the curriculum -----------------------------------------------
 var etapa_indice: int = 0
 var etapa_nombre: String = "-"
 var etapas_totales: int = 0
 var generacion: int = 0
 var generaciones_por_etapa: int = 0
 
-# --- Acumulados ---------------------------------------------------------------
+# --- Totals -------------------------------------------------------------------
 var episodios_totales: int = 0
 var ticks_totales: int = 0
 var generaciones_totales: int = 0
@@ -40,23 +40,23 @@ var kills_totales: int = 0
 var mejor_actual: float = 0.0
 var medio_actual: float = 0.0
 var peor_actual: float = 0.0
-## Mejor fitness visto en toda la corrida, no solo en la generacion actual.
+## Best fitness seen in the whole run, not just in the current generation.
 var mejor_historico: float = -INF
 var mejor_historico_en: String = "-"
 
-# --- Rendimiento --------------------------------------------------------------
+# --- Throughput ---------------------------------------------------------------
 var tasa_victoria: float = 0.0
 var victorias_totales: int = 0
 
-# --- Series para las graficas -------------------------------------------------
+# --- Series for the charts ----------------------------------------------------
 var serie_mejor: Array = []
 var serie_medio: Array = []
 var serie_victoria: Array = []
-## Indices donde empieza una etapa nueva, para las marcas verticales.
+## Indexes where a new stage starts, for the vertical markers.
 var cortes: Array = []
-## Reparto de acciones de la ultima generacion.
+## Action breakdown of the last generation.
 var acciones: Dictionary = {}
-## Resumen por etapa: [{etapa, mejor, tasa_victoria, generaciones}].
+## Summary per stage: [{etapa, mejor, tasa_victoria, generaciones}].
 var por_etapa: Array = []
 
 var _ms_inicio: int = 0
@@ -100,7 +100,7 @@ func terminar(detenido: bool) -> void:
 	estado = Estado.DETENIDO if detenido else Estado.COMPLETADO
 
 
-## Segundos de entrenamiento efectivo, descontando el tiempo en pausa.
+## Seconds of effective training, excluding time paused.
 func segundos() -> float:
 	if _ms_inicio == 0:
 		return 0.0
@@ -133,7 +133,7 @@ func empezar_etapa(indice: int, nombre: String) -> void:
 			"episodios": 0, "generaciones": 0})
 
 
-## Consume el diccionario que emite Trainer.generation_completed.
+## Consumes the dictionary Trainer.generation_completed emits.
 func registrar_generacion(stats: Dictionary) -> void:
 	generacion = int(stats.get("generacion", 0))
 	generaciones_totales += 1
@@ -164,7 +164,7 @@ func registrar_generacion(stats: Dictionary) -> void:
 		e["generaciones"] = int(e["generaciones"]) + 1
 
 
-## Fraccion de la corrida completada, para la barra de progreso.
+## Fraction of the run completed, for the progress bar.
 func progreso() -> float:
 	var total := etapas_totales * maxi(1, generaciones_por_etapa)
 	if total <= 0:
@@ -172,7 +172,7 @@ func progreso() -> float:
 	return clampf(float(generaciones_totales) / float(total), 0.0, 1.0)
 
 
-## Episodios por segundo real. Es la medida honesta de "cuanto rinde el equipo".
+## Episodes per real second. It is the honest measure of "how much the computer delivers".
 func episodios_por_segundo() -> float:
 	var s := segundos()
 	return 0.0 if s <= 0.0 else float(episodios_totales) / s

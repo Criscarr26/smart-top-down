@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Analiza results/benchmark.csv y genera las tablas y graficas del informe.
+"""Analyzes results/benchmark.csv and generates the report's tables and charts.
 
-Produce los dos formatos de tabla del informe:
+Produces the report's two table formats:
 
-  Tabla 1 - "escenario x variable" para UNA metrica, ordenada por dificultad.
-  Tabla 2 - por escenario, una fila por valor de variable y una columna por
-            metrica.
+  Table 1 - "scenario x variable" for ONE metric, sorted by difficulty.
+  Table 2 - per scenario, one row per variable value and one column per
+            metric.
 
-Ademas grafica las curvas de convergencia de cada configuracion.
+It also plots the convergence curves of each configuration.
 
-Uso:
+Usage:
     python tools/analyze_results.py
     python tools/analyze_results.py --results results --metric tasa_exito
 """
@@ -27,23 +27,23 @@ except ImportError:  # pragma: no cover
 
 try:
     import matplotlib
-    matplotlib.use("Agg")  # sin ventana: solo escribe archivos
+    matplotlib.use("Agg")  # no window: it only writes files
     import matplotlib.pyplot as plt
     HAS_PLOTS = True
 except ImportError:
     HAS_PLOTS = False
-    print("[aviso] matplotlib no esta instalado; se generaran tablas pero no graficas.")
+    print("[warning] matplotlib is not installed; tables will be generated but no charts.")
 
 
-# Metricas del informe.
+# The report's metrics.
 METRICS = {
-    "tasa_exito": "Tasa de exito",
-    "tiempo_vida_agente_s": "Tiempo de vida (s)",
-    "dps_agente": "Dano por segundo",
-    "victoria_agente": "Ratio de victorias",
+    "tasa_exito": "Success rate",
+    "tiempo_vida_agente_s": "Survival time (s)",
+    "dps_agente": "Damage per second",
+    "victoria_agente": "Win ratio",
 }
 
-# Escenarios ordenados por dificultad creciente, de menos a mas oponentes.
+# Scenarios sorted by increasing difficulty, from fewer to more opponents.
 SCENARIO_ORDER = [
     "s01_A_1v1", "s02_B_1v1", "s03_C_1v1", "s04_humano_1v1",
     "s05_A_varios", "s06_B_varios", "s07_C_varios",
@@ -61,29 +61,29 @@ def load(results_dir: Path) -> pd.DataFrame:
     csv_path = results_dir / "benchmark.csv"
     if not csv_path.exists():
         raise SystemExit(
-            f"No existe {csv_path}.\n"
-            "Corre primero el benchmark:\n"
+            f"File not found: {csv_path}.\n"
+            "Run the benchmark first:\n"
             '  godot --headless --path . res://game/benchmark_runner.tscn -- --repeats 5'
         )
     df = pd.read_csv(csv_path)
     missing = sorted(REQUIRED_COLUMNS.difference(df.columns))
     if missing:
         raise SystemExit(
-            f"CSV invalido en {csv_path}: faltan columnas requeridas: "
+            f"Invalid CSV in {csv_path}: missing required columns: "
             + ", ".join(missing)
         )
-    # Metrica derivada: el CSV guarda el ganador como texto.
+    # Derived metric: the CSV stores the winner as text.
     df["victoria_agente"] = (df["ganador"] == "agente").astype(float)
     return df
 
 
 def config_label(df: pd.DataFrame) -> pd.Series:
-    """Etiqueta legible de la configuracion: 'variable=valor'."""
+    """Readable label of the configuration: 'variable=valor'."""
     return df["variable_barrida"].astype(str) + "=" + df["valor_variable"].astype(str)
 
 
 def table_scenario_by_variable(df: pd.DataFrame, metric: str) -> pd.DataFrame:
-    """Tabla 1: filas = configuracion, columnas = escenario, celdas = metrica."""
+    """Table 1: rows = configuration, columns = scenario, cells = metric."""
     df = df.copy()
     df["config"] = config_label(df)
     pivot = df.pivot_table(
@@ -95,7 +95,7 @@ def table_scenario_by_variable(df: pd.DataFrame, metric: str) -> pd.DataFrame:
 
 
 def table_per_scenario(df: pd.DataFrame) -> pd.DataFrame:
-    """Tabla 2: filas = (escenario, configuracion), columnas = las 4 metricas."""
+    """Table 2: rows = (scenario, configuration), columns = the 4 metrics."""
     df = df.copy()
     df["config"] = config_label(df)
     grouped = df.groupby(["escenario", "config"]).agg(
@@ -109,10 +109,10 @@ def table_per_scenario(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def table_variable_effect(df: pd.DataFrame) -> pd.DataFrame:
-    """Efecto marginal de cada variable, promediando sobre los 10 escenarios.
+    """Marginal effect of each variable, averaged over the 10 scenarios.
 
-    Es la lectura que hace util un barrido OFAT: cuanto mueve cada variable la
-    aguja respecto a la configuracion base.
+    It is the reading that makes an OFAT sweep useful: how much each variable moves
+    the needle relative to the base configuration.
     """
     df = df.copy()
     df["config"] = config_label(df)
@@ -140,21 +140,21 @@ def plot_convergence(results_dir: Path, out_dir: Path) -> None:
             continue
         if not rows:
             continue
-        # Las generaciones se reinician en cada etapa del curriculum; se
-        # concatenan en un eje continuo para ver el progreso completo.
+        # Generations restart at each curriculum stage; they are
+        # concatenated on a continuous axis to see the full progress.
         best = [r["mejor"] for r in rows]
         label = f.stem.replace("convergencia_", "")
         ax.plot(range(len(best)), best, label=label, linewidth=1.4)
-    ax.set_xlabel("Generacion acumulada (todas las etapas del curriculum)")
-    ax.set_ylabel("Fitness del mejor individuo")
-    ax.set_title("Convergencia por configuracion")
+    ax.set_xlabel("Cumulative generation (all curriculum stages)")
+    ax.set_ylabel("Fitness of the best individual")
+    ax.set_title("Convergence by configuration")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8, ncol=2)
     fig.tight_layout()
     path = out_dir / "convergencia.png"
     fig.savefig(path, dpi=140)
     plt.close(fig)
-    print(f"  grafica: {path}")
+    print(f"  chart: {path}")
 
 
 def plot_metric_by_scenario(df: pd.DataFrame, metric: str, out_dir: Path) -> None:
@@ -163,9 +163,9 @@ def plot_metric_by_scenario(df: pd.DataFrame, metric: str, out_dir: Path) -> Non
     pivot = table_scenario_by_variable(df, metric)
     fig, ax = plt.subplots(figsize=(12, 6))
     pivot.T.plot(ax=ax, marker="o", linewidth=1.3)
-    ax.set_xlabel("Escenario (dificultad creciente)")
+    ax.set_xlabel("Scenario (increasing difficulty)")
     ax.set_ylabel(METRICS.get(metric, metric))
-    ax.set_title(f"{METRICS.get(metric, metric)} por escenario y configuracion")
+    ax.set_title(f"{METRICS.get(metric, metric)} by scenario and configuration")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=8, ncol=2, title="Configuracion")
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
@@ -173,22 +173,22 @@ def plot_metric_by_scenario(df: pd.DataFrame, metric: str, out_dir: Path) -> Non
     path = out_dir / f"{metric}_por_escenario.png"
     fig.savefig(path, dpi=140)
     plt.close(fig)
-    print(f"  grafica: {path}")
+    print(f"  chart: {path}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", default="results", help="carpeta de resultados")
+    parser.add_argument("--results", default="results", help="results folder")
     parser.add_argument("--metric", default="tasa_exito", choices=list(METRICS),
-                        help="metrica de la tabla escenario x variable")
+                        help="metric for the scenario x variable table")
     args = parser.parse_args()
 
     results_dir = Path(args.results)
-    out_dir = results_dir          # todo plano en results/, sin subcarpetas
+    out_dir = results_dir          # everything flat in results/, no subfolders
     out_dir.mkdir(parents=True, exist_ok=True)
 
     df = load(results_dir)
-    print(f"Cargadas {len(df)} corridas de {results_dir/'benchmark.csv'}\n")
+    print(f"Loaded {len(df)} runs from {results_dir/'benchmark.csv'}\n")
 
     t1 = table_scenario_by_variable(df, args.metric)
     t2 = table_per_scenario(df)
@@ -201,18 +201,18 @@ def main() -> None:
         table.to_csv(csv_path)
         md_path = out_dir / f"{name}.md"
         md_path.write_text(table.to_markdown(), encoding="utf-8")
-        print(f"  tabla: {csv_path}")
+        print(f"  table: {csv_path}")
 
-    print(f"\n--- {METRICS[args.metric]} por escenario y configuracion ---")
+    print(f"\n--- {METRICS[args.metric]} by scenario and configuration ---")
     print(t1.to_string())
-    print("\n--- Efecto marginal de cada variable ---")
+    print("\n--- Marginal effect of each variable ---")
     print(t3.to_string())
 
     plot_convergence(results_dir, out_dir)
     for metric in ("tasa_exito", "victoria_agente"):
         plot_metric_by_scenario(df, metric, out_dir)
 
-    print(f"\nTodo escrito en {out_dir}")
+    print(f"\nEverything written to {out_dir}")
 
 
 if __name__ == "__main__":

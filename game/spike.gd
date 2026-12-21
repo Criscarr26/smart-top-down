@@ -1,12 +1,12 @@
 class_name Spike
 extends Node2D
-## Obstaculo tipo "pua": mata instantaneamente al jugador o al enemigo que la
-## toque.
+## "Spike" obstacle: instantly kills the player or enemy that
+## touches it.
 ##
-## No es un cuerpo solido. Es solida solo en el grid de A* (ver
-## LevelData.blocked_cells), de modo que quien planifica ruta la esquiva y
-## quien se mueve en linea recta puede morir en ella. El Arena comprueba la
-## distancia cada tick.
+## It is not a solid body. It is solid only in the A* grid (see
+## LevelData.blocked_cells), so whoever plans a path avoids it and
+## whoever moves in a straight line can die on it. The Arena checks the
+## distance every tick.
 
 const KILL_RADIUS: float = GameConfig.CELL_SIZE * 0.42
 
@@ -29,10 +29,10 @@ func kills(actor_position: Vector2) -> bool:
 
 func _draw() -> void:
 	if _sprite != null:
-		return   # ya lo dibuja el sprite
+		return   # the sprite already draws it
 	var r := GameConfig.CELL_SIZE * 0.5
 	draw_rect(Rect2(-Vector2(r, r), Vector2(r, r) * 2.0), Color(0.16, 0.09, 0.11))
-	# Cuatro puntas
+	# Four points
 	for i in 4:
 		var a := TAU * (float(i) / 4.0) + PI * 0.25
 		var tip := Vector2.RIGHT.rotated(a) * r * 0.8

@@ -2,7 +2,7 @@
 
 A 2D top-down action game in the style of *Hotline Miami* and an AI training laboratory built with Godot 4.7.1 and GDScript. Fight waves of enemies controlled by finite-state machines, then train and evaluate a neural-network agent optimized with a genetic algorithm.
 
-Personal project. The game has no external dependencies, and its interface is in Spanish.
+Personal project. The game has no external dependencies. Its interface, code comments, log messages and tools are in English. Identifiers, file names and data keys (CSV and JSON columns and values) stay in Spanish; the committed qualitative report is in English. The screenshots below were taken before the interface was translated (2026-12-21) and still show the Spanish interface.
 
 ![Training laboratory](docs/laboratorio.png)
 
@@ -87,13 +87,13 @@ results/    Committed benchmark tables, curves, and genome outputs
 
 ## Train and benchmark
 
-Open **ENTRENAR** in the menu and choose *Abrir el laboratorio* to configure and observe training. The screen has three columns:
+Open **TRAIN** in the menu and choose *Open the lab* to configure and observe training. The screen has three columns:
 
 - **Left: configuration.** Edit the 11 fitness weights and combat radius, the genetic algorithm's eight sweep variables and network topology, and the curriculum stages, episode duration, parallel arenas, simulation speed, and random seed without editing code. The fitness function is the heuristic: changing it changes the problem being learned, not just the search method. The reward defines the game that ends up being played.
-- **Center: visible simulation.** Inspect seven normalized sensor values, six neural-network action probabilities with the selected action highlighted, the agent's A* route, and a pulse ring marking decisions (once every six ticks). Each overlay can be toggled independently. *Ventana aparte* opens a resizable arena window that can be moved to another monitor.
+- **Center: visible simulation.** Inspect seven normalized sensor values, six neural-network action probabilities with the selected action highlighted, the agent's A* route, and a pulse ring marking decisions (once every six ticks). Each overlay can be toggled independently. *Separate window* opens a resizable arena window that can be moved to another monitor.
 - **Right: run metrics.** See generation, stage, episodes, simulated steps, best and average fitness, historical best and where it occurred, success rate, kills, active time excluding pauses, episodes per second, and the run state. Fitness and win-rate charts mark each curriculum stage transition; an action-distribution view shows what the agent chose.
 
-These values come from `TrainingMetrics` and count only episodes that actually ran. *Evaluar* runs the trained agent through all 13 scenarios on the validation level with the benchmark's seeds and repetitions, then shows results by scenario. This distinguishes a rising fitness score from actual scenario wins. Evaluation results are saved to `user://evaluacion_agente.csv`.
+These values come from `TrainingMetrics` and count only episodes that actually ran. *Evaluate* runs the trained agent through all 13 scenarios on the validation level with the benchmark's seeds and repetitions, then shows results by scenario. This distinguishes a rising fitness score from actual scenario wins. Evaluation results are saved to `user://evaluacion_agente.csv`.
 
 The trained agent is saved to `user://genoma_entrenado.json` with the weights, configuration, and fitness curve that produced it. Game levels load this saved genome before the bundled default genome.
 
@@ -116,7 +116,7 @@ cmd /c run_benchmark.bat
 
 It writes benchmark outputs under `results/`. The batch file expects Godot as `godot` on `PATH` or a `GODOT` environment variable. It runs five repetitions over 16 configurations and 13 scenarios, so it can take several hours. `--quick` and other options are available in `run_benchmark.bat` and the benchmark runner; do not use the full sweep as a smoke test.
 
-The full sweep is one-factor-at-a-time (OFAT): it varies one setting at a time rather than testing every interaction. Outputs include `benchmark.xlsx` (five sheets), `benchmark.csv`, `benchmark.json`, `benchmark_cualitativo.md`, and per-configuration `convergencia_*.json` and `genoma_*.json` files. Follow progress in `results\barrido.log` and look for `TERMINADO_CON_CODIGO_0` when it finishes.
+The full sweep is one-factor-at-a-time (OFAT): it varies one setting at a time rather than testing every interaction. Outputs include `benchmark.xlsx` (five sheets), `benchmark.csv`, `benchmark.json`, `benchmark_cualitativo.md`, and per-configuration `convergencia_*.json` and `genoma_*.json` files. Follow progress in `results\barrido.log` and look for `FINISHED_WITH_CODE_0` when it finishes.
 
 Options passed after `--` include `--repeats N`, `--parallel N`, `--speed N`, `--generations N`, `--population N`, `--seed N`, `--out PATH`, `--quick`, `--only-eval`, and `--rebuild-xlsx`. `--only-eval` evaluates random weights without training and serves as a control group.
 
@@ -180,6 +180,8 @@ godot --headless --path . res://game/benchmark_runner.tscn -- --quick --repeats 
 
 It was executed twice with the same seed on Godot 4.7.1. Both runs ended without errors, recorded 26 rows, and produced the same results: seven files are byte-identical (CSV, JSON, summary, convergence curves, and genomes), and the Excel file has identical contents but stores the time when it was written. This confirms that the simulation is deterministic. There are no unit tests for the GDScript code yet.
 
+These runs were made before the code comments and on-screen text were translated to English (2026-12-21). That change touched only comments and strings that are displayed or printed; an automated check confirmed that the code outside those strings is unchanged. The game has not been run again since, because Godot was not installed on the machine used for the translation.
+
 ## Synthetic data and simulations
 
 All game outcomes, fitness values, and benchmark rows are produced by local simulations with configured seeds. The agent is evaluated in hand-authored game scenarios. Results describe this simulation and configuration matrix only; no real-player dataset, user study, or human benchmark is included. The human-opponent benchmark scenarios use a scripted bot substitute.
@@ -192,7 +194,7 @@ All game outcomes, fitness values, and benchmark rows are produced by local simu
 - Results depend on the simulated scenarios, seeds, physics, and fitness design.
 - The agent receives the target's distance and angle even when it cannot see the target; line-of-sight occlusion is a separate sensor.
 - The agent has no dedicated healer sensor; healer-prioritization scenarios measure whether it learns that behavior from the available inputs.
-- The full sweep whose outputs are in `results/` takes several hours and has not been repeated. Since then, only `arena_view.gd`, which draws the arena in the laboratory, has changed in the game code.
+- The full sweep whose outputs are in `results/` takes several hours and has not been repeated. Since then, the game code has changed only in `arena_view.gd`, which draws the arena in the laboratory, and in comments and displayed text, which were translated to English; the simulation logic and data keys are unchanged.
 
 ## Next steps
 

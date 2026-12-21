@@ -1,19 +1,19 @@
 class_name AgentActions
 extends RefCounted
-## Los 6 actuadores = las 6 neuronas de la capa de salida.
+## The 6 actuators = the 6 neurons of the output layer.
 ##
-## Hay tantos actuadores como acciones posibles tiene el enemigo, y el agente
-## es el enemigo con TODAS las acciones disponibles, asi que estas 6 cubren lo que saben hacer los tipos A, B y C
-## juntos: perseguir y golpear (A), disparar y defender (B), huir (C), y
-## curarse (A y C).
+## There are as many actuators as the enemy has possible actions, and the agent
+## is the enemy with ALL actions available, so these 6 cover what types A, B and C can do
+## together: chase and strike (A), shoot and defend (B), flee (C), and
+## heal (A and C).
 
 enum {
-	CHASE = 0,        ## acercarse al objetivo por ruta A*
-	MELEE = 1,        ## golpear cuerpo a cuerpo
-	RANGED = 2,       ## disparar un proyectil
-	FLEE = 3,         ## alejarse del objetivo
-	SEEK_POTION = 4,  ## ir a por la pocion disponible mas cercana
-	DEFEND = 5,       ## levantar la guardia (inmoviliza, gasta escudo)
+	CHASE = 0,        ## approach the target along an A* path
+	MELEE = 1,        ## strike in melee
+	RANGED = 2,       ## fire a projectile
+	FLEE = 3,         ## move away from the target
+	SEEK_POTION = 4,  ## go for the nearest available potion
+	DEFEND = 5,       ## raise the guard (immobilizes, uses shield)
 }
 
 const COUNT := 6

@@ -1,13 +1,13 @@
 class_name Projectile
 extends Node2D
-## Proyectil del ataque a distancia.
+## Projectile of the ranged attack.
 ##
-## Avanza por barrido de raycast (posicion previa -> posicion nueva) en vez de
-## teletransportarse y comprobar solapamiento con un Area2D. Dos razones:
-##  1. A 420 px/s y 60 ticks/s el proyectil recorre 7 px por tick; con un
-##     Area2D pequeno eso ya empieza a atravesar paredes finas (tunneling).
-##  2. El barrido resuelve el impacto en el mismo tick del disparo, sin la
-##     latencia de un tick que introduce Area2D al registrar solapamientos.
+## It advances by a raycast sweep (previous position -> new position) instead of
+## teleporting and checking overlap with an Area2D. Two reasons:
+##  1. At 420 px/s and 60 ticks/s the projectile travels 7 px per tick; with a
+##     small Area2D that already starts passing through thin walls (tunneling).
+##  2. The sweep resolves the hit on the same tick as the shot, without the
+##     one-tick latency Area2D introduces when registering overlaps.
 
 var shooter: Actor = null
 var direction: Vector2 = Vector2.RIGHT
@@ -27,7 +27,7 @@ func setup(p_shooter: Actor, from: Vector2, dir: Vector2, p_damage: float) -> vo
 	ticks_left = GameConfig.PROJECTILE_LIFETIME_TICKS
 
 
-## Devuelve false cuando el proyectil debe eliminarse.
+## Returns false when the projectile must be removed.
 func sim_tick() -> bool:
 	if finished:
 		return false
@@ -53,7 +53,7 @@ func sim_tick() -> bool:
 		queue_redraw()
 		return true
 
-	# Impacto: si es un actor del bando contrario, aplica dano.
+	# Hit: if it is an actor from the opposing side, it applies damage.
 	var victim := hit.get("collider") as Actor
 	if victim != null and victim.alive and victim != shooter:
 		victim.take_damage(damage, shooter)
@@ -72,8 +72,8 @@ func enable_visuals() -> void:
 		return
 	_sprite = Sprite2D.new()
 	_sprite.texture = tex
-	# La estela del sprite apunta a -X, asi que rotarlo al angulo de avance la
-	# deja siempre detras del proyectil.
+	# The sprite's trail points to -X, so rotating it to the travel angle
+	# always leaves it behind the projectile.
 	_sprite.rotation = direction.angle()
 	add_child(_sprite)
 

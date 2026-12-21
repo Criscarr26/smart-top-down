@@ -1,13 +1,13 @@
 class_name WorldBuilder
 extends RefCounted
-## Construye la representacion FISICA del nivel (paredes colisionables) a partir
-## del mismo LevelData que alimenta el grid de A*. Que ambas salgan de la misma
-## fuente es lo que garantiza que la ruta calculada exista en el mundo real.
+## Builds the PHYSICAL representation of the level (collidable walls) from
+## the same LevelData that feeds the A* grid. Both coming from the same
+## source is what guarantees the computed path exists in the real world.
 
 
-## Crea un unico StaticBody2D con un CollisionShape2D por tramo horizontal de
-## pared. Agrupar en tramos en vez de una forma por celda reduce mucho el coste
-## de broadphase cuando corren decenas de arenas simultaneas en el benchmark.
+## Creates a single StaticBody2D with one CollisionShape2D per horizontal run of
+## wall. Grouping into runs instead of one shape per cell greatly reduces the
+## broadphase cost when dozens of arenas run at once in the benchmark.
 static func build_walls(data: LevelData) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.name = "Walls"
@@ -50,12 +50,12 @@ static func build_potions(data: LevelData, respawn_ticks: int = -1) -> Array[Pot
 	return out
 
 
-## Dibuja suelo y paredes. Lo llama el Arena desde su _draw en vez de crear un
-## nodo por celda: un nivel de 32x18 son 576 celdas, y con sprites individuales
-## serian 576 nodos por arena para algo que nunca se mueve.
+## Draws floor and walls. The Arena calls it from its _draw instead of creating a
+## node per cell: a 32x18 level is 576 cells, and with individual sprites
+## it would be 576 nodes per arena for something that never moves.
 ##
-## Usa las texturas generadas si estan; si no, cae a rectangulos de color, de
-## forma que el juego sigue siendo jugable sin haber corrido los generadores.
+## Uses the generated textures if they exist; if not, falls back to colored rectangles, so
+## the game stays playable without having run the generators.
 static func draw_level(canvas: CanvasItem, data: LevelData) -> void:
 	var cs := GameConfig.CELL_SIZE
 	var full := Rect2(Vector2.ZERO, Vector2(data.width, data.height) * cs)
@@ -63,23 +63,23 @@ static func draw_level(canvas: CanvasItem, data: LevelData) -> void:
 	var wall_tex := AssetLibrary.texture("wall")
 
 	if floor_tex != null:
-		# tile=true repite la textura por toda la superficie en una sola llamada.
+		# tile=true repeats the texture over the whole surface in a single call.
 		canvas.draw_texture_rect(floor_tex, full, true)
 	else:
 		canvas.draw_rect(full, Color(0.13, 0.12, 0.16))
 
-	# Retícula tenue del grid de A*. Ademas de dar textura al suelo, hace visible
-	# la malla sobre la que planifica el pathfinding, que es justo lo que hay que
-	# poder ensenar al explicar el proyecto.
+	# Faint grid of the A* grid. Besides giving the floor texture, it makes visible
+	# the mesh the pathfinding plans on, which is exactly what you need
+	# to be able to show when explaining the project.
 	var lineas := Color(1, 1, 1, 0.030)
 	for x in range(1, data.width):
 		canvas.draw_line(Vector2(x * cs, 0.0), Vector2(x * cs, full.size.y), lineas, 1.0)
 	for y in range(1, data.height):
 		canvas.draw_line(Vector2(0.0, y * cs), Vector2(full.size.x, y * cs), lineas, 1.0)
 
-	# Las paredes se dibujan en tres pasadas para que tengan volumen: sombra
-	# proyectada, cuerpo y borde iluminado arriba. Es lo que separa un mapa de
-	# rectangulos planos de algo que parece un escenario.
+	# Walls are drawn in three passes so they have volume: cast
+	# shadow, body and a lit top edge. It is what separates a map of
+	# flat rectangles from something that looks like a setting.
 	for r in data.wall_runs():
 		var run: Rect2i = r
 		var rect := Rect2(Vector2(run.position) * cs, Vector2(run.size) * cs)

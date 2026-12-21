@@ -1,10 +1,10 @@
 class_name DefendState
 extends EnemyState
-## Defender - Tipo B.
+## Defend - Type B.
 ##
-## Guardia arriba mientras el objetivo este cerca. Defender inmoviliza y consume
-## escudo; si el escudo se rompe el enemigo queda expuesto y no puede volver a
-## defender hasta que se recupere, asi que sale del estado.
+## Guard up while the target is close. Defending immobilizes and uses up
+## shield; if the shield breaks the enemy is exposed and cannot
+## defend again until it recovers, so it leaves the state.
 
 const EXIT_HYSTERESIS := 1.30
 
@@ -20,7 +20,7 @@ func update(_delta: float) -> void:
 		machine.change_to(StateMachine.IDLE)
 		return
 
-	# Escudo roto: defender ya no protege, mejor volver a disparar.
+	# Shield broken: defending no longer protects, better go back to shooting.
 	if enemy.is_shield_broken():
 		machine.change_to(StateMachine.RANGED if machine.has(StateMachine.RANGED) else StateMachine.IDLE)
 		return
@@ -31,4 +31,4 @@ func update(_delta: float) -> void:
 		return
 
 	enemy.face_towards(tgt.global_position)
-	enemy.set_defending(true)   # hay que re-afirmarlo cada tick (ver Actor.sim_tick)
+	enemy.set_defending(true)   # it has to be reasserted every tick (see Actor.sim_tick)

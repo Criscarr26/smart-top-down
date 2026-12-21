@@ -1,13 +1,13 @@
 @echo off
-REM Corre el barrido completo del benchmark y deja los resultados en results\.
+REM Runs the full benchmark sweep and leaves the results in results\.
 REM
-REM Godot se busca en este orden:
-REM   1. la variable de entorno GODOT, si la tienes puesta
-REM   2. "godot" en el PATH
-REM Si no aparece por ninguna de las dos vias, avisa y sale en vez de fallar
-REM con un error del sistema a mitad de camino.
+REM Godot is looked for in this order:
+REM   1. the GODOT environment variable, if you have it set
+REM   2. "godot" on the PATH
+REM If it is not found either way, it warns and exits instead of failing
+REM with a system error halfway through.
 REM
-REM Usa %~dp0 para no depender de rutas con acentos.
+REM Uses %~dp0 so it does not depend on paths with accents.
 
 setlocal
 cd /d "%~dp0"
@@ -15,16 +15,16 @@ if not exist results mkdir results
 
 if defined GODOT goto :tengo_godot
 where godot >nul 2>&1 && (set "GODOT=godot" & goto :tengo_godot)
-echo No encuentro Godot.
-echo Pon la ruta del ejecutable en la variable GODOT, por ejemplo:
-echo     set GODOT=C:\ruta\a\Godot_v4.7.1-stable_win64_console.exe
-echo o deja "godot" accesible desde el PATH.
+echo Godot was not found.
+echo Put the path to the executable in the GODOT variable, for example:
+echo     set GODOT=C:\path\to\Godot_v4.7.1-stable_win64_console.exe
+echo or make "godot" reachable from the PATH.
 exit /b 1
 
 :tengo_godot
-echo Usando Godot: %GODOT%
-echo Esto tarda varias horas. Progreso: type results\barrido.log
+echo Using Godot: %GODOT%
+echo This takes several hours. Progress: type results\barrido.log
 "%GODOT%" --headless --path . res://game/benchmark_runner.tscn -- --repeats 5 --parallel 16 --speed 60 --out res://results > results\barrido.log 2>&1
-echo TERMINADO_CON_CODIGO_%ERRORLEVEL% >> results\barrido.log
-type results\barrido.log | findstr /C:"filas registradas" /C:"TERMINADO_CON_CODIGO"
+echo FINISHED_WITH_CODE_%ERRORLEVEL% >> results\barrido.log
+type results\barrido.log | findstr /C:"rows recorded" /C:"FINISHED_WITH_CODE"
 endlocal

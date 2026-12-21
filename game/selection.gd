@@ -1,7 +1,7 @@
 class_name Selection
 extends RefCounted
-## Tecnicas de seleccion. Se implementan dos para poder compararlas, y son
-## la variable (vi) del benchmark cuantitativo.
+## Selection techniques. Two are implemented so they can be compared, and they are
+## variable (vi) of the quantitative benchmark.
 
 enum Mode { TOURNAMENT, ROULETTE }
 
@@ -32,8 +32,8 @@ static func pick(population: Array, mode: int, tournament_size: int = 3) -> Geno
 			return _tournament(population, tournament_size)
 
 
-## Torneo: coge k individuos al azar y devuelve el mejor. Presion selectiva
-## regulable con k, e inmune a la escala del fitness (solo compara).
+## Tournament: takes k random individuals and returns the best. Selective pressure
+## adjustable with k, and immune to the fitness scale (it only compares).
 static func _tournament(population: Array, k: int) -> Genome:
 	var size := population.size()
 	var best: Genome = population[Rng.randi_range(0, size - 1)]
@@ -44,13 +44,13 @@ static func _tournament(population: Array, k: int) -> Genome:
 	return best
 
 
-## Ruleta: probabilidad proporcional al fitness.
+## Roulette: probability proportional to fitness.
 ##
-## El fitness de este proyecto puede ser NEGATIVO (un agente que solo recibe
-## dano puntua por debajo de cero), y una ruleta con pesos negativos no tiene
-## sentido. Por eso se desplaza toda la poblacion para que el peor valga 0 y se
-## suma un epsilon, de forma que hasta el peor individuo conserve una
-## probabilidad minima de reproducirse y no se pierda diversidad de golpe.
+## This project's fitness can be NEGATIVE (an agent that only takes
+## damage scores below zero), and a roulette with negative weights makes no
+## sense. That is why the whole population is shifted so the worst is worth 0 and
+## an epsilon is added, so that even the worst individual keeps a
+## minimum probability of reproducing and diversity is not lost all at once.
 static func _roulette(population: Array) -> Genome:
 	var min_fitness := INF
 	for g in population:
@@ -71,7 +71,7 @@ static func _roulette(population: Array) -> Genome:
 	return population[population.size() - 1]
 
 
-## Ordena de mejor a peor (no destructivo).
+## Sorts from best to worst (non-destructive).
 static func sorted_by_fitness(population: Array) -> Array:
 	var copy := population.duplicate()
 	copy.sort_custom(func(a: Genome, b: Genome) -> bool: return a.fitness > b.fitness)

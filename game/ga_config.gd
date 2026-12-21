@@ -1,36 +1,36 @@
 class_name GAConfig
 extends RefCounted
-## Todos los hiperparametros del optimizador en un solo objeto.
+## All the optimizer's hyperparameters in a single object.
 ##
-## Cada campo de aqui es una columna del CSV del benchmark y una de las
-## "variables para comparar" del barrido. Tenerlos juntos y
-## serializables es lo que permite que el harness barra la matriz de
-## experimentos sin tocar codigo.
+## Every field here is a column of the benchmark CSV and one of the
+## "variables to compare" in the sweep. Keeping them together and
+## serializable is what lets the harness sweep the experiment
+## matrix without touching code.
 
-# --- Poblacion (variable i) ---------------------------------------------------
+# --- Population (variable i) --------------------------------------------------
 var population_size: int = 24
 var generations: int = 40
-## Individuos que pasan intactos a la siguiente generacion.
+## Individuals that pass intact to the next generation.
 var elite_count: int = 2
-## Episodios que juega cada individuo por generacion. Mas episodios = fitness
-## menos ruidoso pero evaluacion mas cara.
+## Episodes each individual plays per generation. More episodes = less noisy
+## fitness but more expensive evaluation.
 var episodes_per_individual: int = 2
 
-# --- Mutacion (variables ii y v) ---------------------------------------------
+# --- Mutation (variables ii and v) -------------------------------------------
 var mutation_rate: float = 0.15
 var mutation_strength: float = 0.4
 var mutation_mode: int = Mutation.Mode.GAUSSIAN
 
-# --- Seleccion (variables iv y vi) -------------------------------------------
+# --- Selection (variables iv and vi) -----------------------------------------
 var selection_mode: int = Selection.Mode.TOURNAMENT
-## Fraccion superior de la poblacion elegible para reproducirse.
+## Top fraction of the population eligible to reproduce.
 var selection_rate: float = 0.5
 var tournament_size: int = 3
 
-# --- Cruce (variable vii) ----------------------------------------------------
+# --- Crossover (variable vii) ------------------------------------------------
 var crossover_mode: int = Crossover.Mode.UNIFORM
 
-# --- Pesos iniciales (variable iii) ------------------------------------------
+# --- Initial weights (variable iii) ------------------------------------------
 var init_mode: int = Genome.Init.RANDOM
 var init_scale: float = 1.0
 
@@ -38,13 +38,13 @@ var init_scale: float = 1.0
 var thresholding_mode: int = Thresholding.Mode.SOFTMAX_ARGMAX
 var threshold_value: float = 0.25
 
-# --- Topologia ---------------------------------------------------------------
-## Capas ocultas. [] = red shallow (solo entrada y salida), que vale la pena
-## comparar contra la profunda.
+# --- Topology ----------------------------------------------------------------
+## Hidden layers. [] = shallow network (input and output only), which is worth
+## comparing against the deep one.
 var hidden_layers: Array = [10, 6]
 
 
-## Topologia completa: sensores -> ocultas -> actuadores.
+## Full topology: sensors -> hidden -> actuators.
 func topology() -> Array:
 	var t: Array = [AgentSensors.COUNT]
 	t.append_array(hidden_layers)
@@ -77,7 +77,7 @@ func duplicate_config() -> GAConfig:
 	return c
 
 
-## Representacion plana para las columnas del CSV.
+## Flat representation for the CSV columns.
 func to_dict() -> Dictionary:
 	return {
 		"num_pobladores": population_size,
@@ -115,10 +115,10 @@ static func from_dict(d: Dictionary) -> GAConfig:
 	c.thresholding_mode = Thresholding.mode_from_name(str(d.get("thresholding", "softmax_argmax")))
 	c.threshold_value = float(d.get("valor_umbral", c.threshold_value))
 	if d.has("capas_ocultas"):
-		# JSON devuelve TODO numero como float, asi que [10, 6] vuelve como
-		# [10.0, 6.0] y la topologia acabaria llevando floats donde
-		# NeuralNetwork espera enteros. Se convierte aqui, que es por donde
-		# entran las configuraciones guardadas en disco.
+		# JSON returns EVERY number as a float, so [10, 6] comes back as
+		# [10.0, 6.0] and the topology would end up carrying floats where
+		# NeuralNetwork expects integers. It is converted here, which is where
+		# configurations saved to disk come in.
 		var capas: Array = []
 		for v in d["capas_ocultas"]:
 			var n := int(v)
@@ -128,7 +128,7 @@ static func from_dict(d: Dictionary) -> GAConfig:
 	return c
 
 
-## Etiqueta corta para nombres de archivo y logs.
+## Short label for file names and logs.
 func label() -> String:
 	return "p%d_m%.2f_%s_%s_%s_%s_%s" % [
 		population_size, mutation_rate,

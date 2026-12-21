@@ -1,77 +1,77 @@
 class_name EnemyProfile
 extends Resource
-## Configuracion de un tipo de enemigo.
+## Configuration of an enemy type.
 ##
-## Los tipos de enemigo no son tres clases distintas: son el mismo Enemy con
-## distinto perfil. Anadir un "Tipo D" es escribir otra factoria aqui, no otro
+## The enemy types are not three different classes: they are the same Enemy with
+## a different profile. Adding a "Type D" means writing another factory here, not another
 ## script.
 
 @export var type_id: String = "A"
-@export var display_name: String = "Enemigo A"
+@export var display_name: String = "Enemy A"
 @export var body_color: Color = Color(0.85, 0.32, 0.28)
 
-# --- Atributos ---------------------------------------------------------------
+# --- Attributes --------------------------------------------------------------
 @export var max_health: float = 80.0
 @export var move_speed: float = 135.0
-## Inercia. Es una palanca de diseno, no un detalle: un perseguidor pesado se
-## pasa de frenada y deja huecos para contraatacar; un kiter ligero cambia de
-## sentido en seco y cuesta acorralarlo.
+## Inertia. It is a design lever, not a detail: a heavy chaser
+## overshoots when braking and leaves gaps to counterattack; a light kiter changes
+## direction sharply and is hard to corner.
 @export var accel: float = GameConfig.ACCEL_DEFAULT
 @export var friction: float = GameConfig.FRICTION_DEFAULT
 @export var melee_damage: float = 20.0
 @export var ranged_damage: float = 12.0
 
-# --- Capacidades (que estados se registran en la FSM) ------------------------
+# --- Capabilities (which states are registered in the FSM) -------------------
 @export var can_melee: bool = true
 @export var can_ranged: bool = false
 @export var can_defend: bool = false
 @export var can_flee: bool = false
 @export var can_seek_potion: bool = true
-## Tipo D: cura a los aliados heridos que tenga cerca.
+## Type D: heals wounded allies nearby.
 @export var can_heal: bool = false
-## Si es false el enemigo no se desplaza en Idle: vigila girando sobre si mismo.
+## If false the enemy does not move in Idle: it keeps watch by turning in place.
 @export var patrols: bool = true
 
-# --- Apoyo (Tipo D) -----------------------------------------------------------
-## Distancia a la que puede aplicar la curacion.
+# --- Support (Type D) ---------------------------------------------------------
+## Distance at which it can apply healing.
 @export var heal_range: float = 150.0
-## Distancia a la que busca pacientes. Mayor que heal_range: se desplaza hacia
-## quien lo necesita en vez de esperar a que venga.
+## Distance at which it looks for patients. Greater than heal_range: it moves toward
+## whoever needs it instead of waiting for them to come.
 @export var heal_search_range: float = 460.0
-## Salud devuelta por tick de simulacion (a 60 Hz, x60 para tener el ritmo por
-## segundo). 0.35 son 21 de salud por segundo: suficiente para que ignorarlo
-## cueste la partida, poco para que sea imbatible.
+## Health given back per simulation tick (at 60 Hz, x60 for the rate per
+## second). 0.35 is 21 health per second: enough that ignoring it
+## costs the match, little enough that it is not unbeatable.
 @export var heal_per_tick: float = 0.35
 
-# --- Umbrales de transicion (en pixeles) -------------------------------------
-## Estado al que salta desde Idle cuando detecta al objetivo.
+# --- Transition thresholds (in pixels) ---------------------------------------
+## State it jumps to from Idle when it detects the target.
 @export var detect_state: String = "Perseguir"
-## Distancia a la que se lanza el melee.
+## Distance at which the melee is launched.
 @export var melee_range: float = GameConfig.MELEE_RANGE * 0.85
-## Tipo B: por debajo de esta distancia levanta la guardia.
+## Type B: below this distance it raises its guard.
 @export var defend_radius: float = 90.0
-## Tipo C: por debajo de esta distancia huye.
+## Type C: below this distance it flees.
 @export var flee_radius: float = 130.0
-## Tipo C: si el jugador se le pega tanto, contraataca en vez de seguir huyendo.
+## Type C: if the player gets this close, it counterattacks instead of continuing to flee.
 @export var panic_melee_radius: float = 42.0
-## Distancia minima que intenta mantener para disparar comodo.
+## Minimum distance it tries to keep to shoot comfortably.
 @export var preferred_range: float = 190.0
 
 
 # =============================================================================
-# Factorias de los tipos de enemigo
+# Enemy type factories
 # =============================================================================
 
-## Tipo A - Persigue y golpea cuerpo a cuerpo. Busca pocion si esta herido.
+## Type A - Chases and strikes in melee. Looks for a potion if wounded.
 static func type_a() -> EnemyProfile:
 	var p := EnemyProfile.new()
 	p.type_id = "A"
-	p.display_name = "Enemigo A (perseguidor)"
+	p.display_name = "Enemy A (chaser)"
 	p.body_color = UI.COLOR_A
 	p.max_health = 85.0
 	p.move_speed = 142.0
-	# Pesado: se pasa de frenada al perseguir, y ese sobrepaso es la ventana que
-	# tiene el jugador para rodearlo y contraatacar.
+	# Heavy: it overshoots when braking while chasing, and that overshoot is the window
+	# the player has to get around it and counterattack.
 	p.accel = 900.0
 	p.friction = 1300.0
 	p.melee_damage = 22.0
@@ -85,12 +85,12 @@ static func type_a() -> EnemyProfile:
 	return p
 
 
-## Tipo B - No se mueve al detectar: dispara. Si el jugador se acerca, se
-## defiende. No busca pociones (nunca abandona su puesto).
+## Type B - Does not move when it detects: it shoots. If the player gets close, it
+## defends. Does not look for potions (never leaves its post).
 static func type_b() -> EnemyProfile:
 	var p := EnemyProfile.new()
 	p.type_id = "B"
-	p.display_name = "Enemigo B (torreta)"
+	p.display_name = "Enemy B (turret)"
 	p.body_color = UI.COLOR_B
 	p.max_health = 70.0
 	p.move_speed = 0.0
@@ -106,17 +106,17 @@ static func type_b() -> EnemyProfile:
 	return p
 
 
-## Tipo C - Kiter: dispara de lejos, huye si se acercan, contraataca a
-## quemarropa, y busca pocion si esta herido.
+## Type C - Kiter: shoots from afar, flees if approached, counterattacks at
+## point-blank range, and looks for a potion if wounded.
 static func type_c() -> EnemyProfile:
 	var p := EnemyProfile.new()
 	p.type_id = "C"
-	p.display_name = "Enemigo C (kiter)"
+	p.display_name = "Enemy C (kiter)"
 	p.body_color = UI.COLOR_C
 	p.max_health = 65.0
 	p.move_speed = 152.0
-	# Ligero: cambia de sentido casi en seco, que es lo que hace dificil
-	# acorralarlo y justifica su papel de kiter.
+	# Light: it changes direction almost instantly, which is what makes it hard
+	# to corner and justifies its kiter role.
 	p.accel = 2100.0
 	p.friction = 2800.0
 	p.melee_damage = 16.0
@@ -133,13 +133,13 @@ static func type_c() -> EnemyProfile:
 	return p
 
 
-## Tipo D - Sanador de apoyo. No pelea de cerca: cura a los aliados heridos y
-## huye si lo presionan. Obliga a decidir a quien matar primero (ver
-## SupportState). Fragil a proposito.
+## Type D - Support healer. Does not fight up close: heals wounded allies and
+## flees if pressed. Forces a decision about whom to kill first (see
+## SupportState). Fragile on purpose.
 static func type_d() -> EnemyProfile:
 	var p := EnemyProfile.new()
 	p.type_id = "D"
-	p.display_name = "Enemigo D (sanador)"
+	p.display_name = "Enemy D (healer)"
 	p.body_color = UI.COLOR_D
 	p.max_health = 55.0
 	p.move_speed = 138.0
@@ -160,12 +160,12 @@ static func type_d() -> EnemyProfile:
 	return p
 
 
-## Perfil base del agente entrenado: tiene TODAS las acciones disponibles
-##. No usa FSM; la red neuronal decide.
+## Base profile of the trained agent: it has ALL actions available
+## . It does not use an FSM; the neural network decides.
 static func agent() -> EnemyProfile:
 	var p := EnemyProfile.new()
 	p.type_id = "AGENT"
-	p.display_name = "Agente (RL)"
+	p.display_name = "Agent (RL)"
 	p.body_color = UI.COLOR_AGENTE
 	p.max_health = 85.0
 	p.move_speed = 145.0
@@ -187,5 +187,5 @@ static func by_type(type_id: String) -> EnemyProfile:
 		"C": return type_c()
 		"D": return type_d()
 		"AGENT": return agent()
-	push_error("EnemyProfile: tipo desconocido '%s'" % type_id)
+	push_error("EnemyProfile: unknown type '%s'" % type_id)
 	return type_a()

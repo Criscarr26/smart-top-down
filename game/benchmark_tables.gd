@@ -1,12 +1,12 @@
 class_name BenchmarkTables
 extends RefCounted
-## Agregaciones de los resultados crudos, en el formato de tabla del informe.
+## Aggregations of the raw results, in the report's table format.
 ##
-## Se calculan aqui, en GDScript, y no solo en el script de Python, para que el
-## Excel salga completo del propio benchmark sin depender de que alguien tenga
-## pandas instalado.
+## They are computed here, in GDScript, and not only in the Python script, so the
+## Excel file comes out complete from the benchmark itself without depending on someone having
+## pandas installed.
 
-## Orden de escenarios por dificultad creciente, de menos a mas oponentes.
+## Scenario order by increasing difficulty, from fewer to more opponents.
 const SCENARIO_ORDER := [
 	"s01_A_1v1", "s02_B_1v1", "s03_C_1v1", "s04_humano_1v1",
 	"s05_A_varios", "s06_B_varios", "s07_C_varios",
@@ -15,7 +15,7 @@ const SCENARIO_ORDER := [
 ]
 
 
-## Tabla 1: una fila por escenario, con las 4 metricas promediadas.
+## Table 1: one row per scenario, with the 4 metrics averaged.
 static func per_scenario(rows: Array) -> Array:
 	var groups := _group_by(rows, "escenario")
 	var out: Array = []
@@ -25,9 +25,9 @@ static func per_scenario(rows: Array) -> Array:
 			"escenario": sid,
 			"descripcion": str((g[0] as Dictionary).get("escenario_label", sid)),
 			"corridas": g.size(),
-			# Cuantos agentes y cuantos oponentes entraban en cada corrida. Sin
-			# esto no se distingue en la tabla "1 agente contra varios enemigos"
-			# de "varios agentes de los que sobrevivio uno".
+			# How many agents and how many opponents went into each run. Without
+			# this the table cannot tell "1 agent against several enemies"
+			# from "several agents of which one survived".
 			"agentes": int((g[0] as Dictionary).get("agentes_total", 1)),
 			"oponentes": int((g[0] as Dictionary).get("oponentes_total", 0)),
 			"ratio_victorias": _win_rate(g),
@@ -41,8 +41,8 @@ static func per_scenario(rows: Array) -> Array:
 	return out
 
 
-## Tabla 2: efecto marginal de cada variable del barrido, promediando sobre los
-## 10 escenarios. Es la lectura que hace util un barrido OFAT.
+## Table 2: marginal effect of each sweep variable, averaged over the
+## 10 scenarios. It is the reading that makes an OFAT sweep useful.
 static func per_variable(rows: Array) -> Array:
 	var groups: Dictionary = {}
 	for r in rows:
@@ -70,9 +70,9 @@ static func per_variable(rows: Array) -> Array:
 	return out
 
 
-## Tabla 3: la tabla cruzada -- filas = configuracion, columnas =
-## escenario, celdas = una metrica. Devuelve [columnas, filas] para pasarla
-## directamente a XlsxWriter.add_sheet.
+## Table 3: the cross table -- rows = configuration, columns =
+## scenario, cells = one metric. Returns [columns, rows] to pass it
+## straight to XlsxWriter.add_sheet.
 static func scenario_by_variable(rows: Array, metric: String = "tasa_exito") -> Array:
 	var configs: Array = []
 	var scenarios: Array = []
@@ -91,7 +91,7 @@ static func scenario_by_variable(rows: Array, metric: String = "tasa_exito") -> 
 			cells[key] = []
 		cells[key].append(float(d.get(metric, 0.0)))
 
-	# Escenarios en orden de dificultad, no de aparicion.
+	# Scenarios in order of difficulty, not of appearance.
 	var ordered: Array = []
 	for s in SCENARIO_ORDER:
 		if scenarios.has(s):
@@ -113,7 +113,7 @@ static func scenario_by_variable(rows: Array, metric: String = "tasa_exito") -> 
 	return [columns, table]
 
 
-# --- Utilidades ---------------------------------------------------------------
+# --- Helpers ------------------------------------------------------------------
 
 static func _group_by(rows: Array, key: String) -> Dictionary:
 	var out := {}

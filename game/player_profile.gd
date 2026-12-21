@@ -1,14 +1,14 @@
 class_name PlayerProfile
 extends RefCounted
-## Records y estadisticas acumuladas del jugador, en user://perfil.json.
+## The player's high scores and accumulated stats, in user://perfil.json.
 ##
-## Existe para que la partida tenga memoria: sin un record que batir, el modo
-## oleadas es la misma partida repetida. Se guarda por nivel porque el nivel 3
-## (corredores con puas) y el nivel 1 (arena abierta) no son comparables, y un
-## unico record mezclaria dos cosas distintas.
+## It exists so the game has memory: without a record to beat, the wave
+## mode is the same match repeated. It is saved per level because level 3
+## (corridors with spikes) and level 1 (open arena) are not comparable, and a
+## single record would mix two different things.
 ##
-## Se escribe al terminar cada partida, no continuamente: son cuatro campos y un
-## archivo pequeno, pero escribir en cada baja seria tocar disco en pleno combate.
+## It is written when each match ends, not continuously: it is four fields and a
+## small file, but writing on every kill would mean touching disk mid-fight.
 
 const RUTA := "user://perfil.json"
 
@@ -59,7 +59,7 @@ func record_de(nivel: String) -> Dictionary:
 			"combo": 0, "segundos": 0.0}
 
 
-## Registra una partida. Devuelve true si batio el record de puntos del nivel.
+## Records a match. Returns true if it beat the level's points record.
 func registrar_partida(nivel: String, puntos: int, oleada: int, bajas: int,
 		combo: int, segundos: float) -> bool:
 	partidas += 1
@@ -68,8 +68,8 @@ func registrar_partida(nivel: String, puntos: int, oleada: int, bajas: int,
 
 	var previo := record_de(nivel)
 	var mejoro: bool = puntos > int(previo.get("puntos", 0))
-	# Cada campo guarda su propio maximo historico: batir el record de puntos no
-	# deberia borrar la oleada mas lejana a la que se llego otro dia.
+	# Each field keeps its own all-time maximum: beating the points record should not
+	# erase the furthest wave reached on another day.
 	records[nivel] = {
 		"puntos": maxi(puntos, int(previo.get("puntos", 0))),
 		"oleada": maxi(oleada, int(previo.get("oleada", 0))),

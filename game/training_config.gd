@@ -1,26 +1,26 @@
 class_name TrainingConfig
 extends RefCounted
-## El formulario de entrenamiento: construye los controles, los lee, los escribe
-## y los guarda en disco.
+## The training form: it builds the controls, reads them, writes them
+## and saves them to disk.
 ##
-## Esta separado del laboratorio a proposito. Antes la pantalla de entrenamiento
-## era un solo archivo de 44 KB que montaba la interfaz, llevaba el estado del
-## formulario, orquestaba el Trainer, dibujaba la curva y escribia los archivos.
-## Aqui vive UNA cosa: la configuracion. El laboratorio la usa sin saber como
-## esta hecha, y anadir un peso nuevo al fitness no obliga a tocar la pantalla.
+## It is kept apart from the lab on purpose. The training screen used to
+## be a single 44 KB file that built the interface, held the form
+## state, orchestrated the Trainer, drew the curve and wrote the files.
+## ONE thing lives here: the configuration. The lab uses it without knowing how
+## it is made, and adding a new fitness weight does not require touching the screen.
 
 signal cambio
 
 const RUTA_AJUSTES := "user://ajustes_entrenamiento.json"
 
-## Etapas del curriculum. La cuarta usa el bot sustituto: un
-## humano no cabe dentro de un bucle de miles de episodios.
+## Curriculum stages. The fourth uses the stand-in bot: a
+## human does not fit inside a loop of thousands of episodes.
 const ETAPAS := [
-	["vs_tipo_A", "Contra Tipo A (persigue y golpea)"],
-	["vs_tipo_B", "Contra Tipo B (torreta que se defiende)"],
-	["vs_tipo_C", "Contra Tipo C (dispara y huye)"],
-	["vs_humano_bot", "Contra el bot sustituto del humano"],
-	["vs_escolta_D", "Contra un Tipo A escoltado por un sanador"],
+	["vs_tipo_A", "Against Type A (chases and strikes)"],
+	["vs_tipo_B", "Against Type B (turret that defends)"],
+	["vs_tipo_C", "Against Type C (shoots and flees)"],
+	["vs_humano_bot", "Against the human's stand-in bot"],
+	["vs_escolta_D", "Against a Type A escorted by a healer"],
 ]
 
 var pesos: Fitness.Weights = Fitness.defaults()
@@ -39,13 +39,13 @@ var _aviso: Label
 
 
 # =============================================================================
-# Construccion
+# Construction
 # =============================================================================
 
 func construir(col: VBoxContainer) -> void:
-	col.add_child(UI.seccion("FUNCION DE FITNESS"))
-	col.add_child(UI.parrafo("La heuristica: define que cuenta como jugar bien. "
-			+ "Cambiarla cambia el problema, no solo la busqueda."))
+	col.add_child(UI.seccion("FITNESS FUNCTION"))
+	col.add_child(UI.parrafo("The heuristic: it defines what counts as playing well. "
+			+ "Changing it changes the problem, not just the search."))
 	for f in Fitness.FIELDS:
 		var key := str(f["key"])
 		var s := _fila_num(col, str(f["label"]), float(pesos.get(key)),
@@ -56,54 +56,54 @@ func construir(col: VBoxContainer) -> void:
 	_aviso = UI.parrafo("", UI.T_MICRO, UI.AVISO)
 	col.add_child(_aviso)
 
-	col.add_child(UI.seccion("ALGORITMO GENETICO"))
-	col.add_child(UI.parrafo("Como se busca la solucion: las ocho variables del barrido, "
-			+ "mas la topologia de la red."))
-	_campos_ga["population_size"] = _fila_num(col, "Pobladores (i)", ga.population_size,
-			2, 200, 1, "Mas exploracion por generacion, y mas coste.")
-	_campos_ga["generations"] = _fila_num(col, "Generaciones", ga.generations,
-			1, 200, 1, "Ciclos de evaluar-reproducir por etapa.")
+	col.add_child(UI.seccion("GENETIC ALGORITHM"))
+	col.add_child(UI.parrafo("How the solution is searched for: the sweep's eight variables, "
+			+ "plus the network topology."))
+	_campos_ga["population_size"] = _fila_num(col, "Population (i)", ga.population_size,
+			2, 200, 1, "More exploration per generation, and more cost.")
+	_campos_ga["generations"] = _fila_num(col, "Generations", ga.generations,
+			1, 200, 1, "Evaluate-reproduce cycles per stage.")
 	_campos_ga["elite_count"] = _fila_num(col, "Elite", ga.elite_count,
-			0, 20, 1, "Pasan intactos. Sin esto se puede perder el mejor.")
-	_campos_ga["episodes_per_individual"] = _fila_num(col, "Episodios/individuo",
-			ga.episodes_per_individual, 1, 10, 1, "Su fitness es la MEDIA de estos.")
-	_campos_ga["mutation_rate"] = _fila_num(col, "Tasa mutacion (ii)", ga.mutation_rate,
-			0.0, 1.0, 0.01, "Probabilidad de que cada peso mute.")
-	_campos_ga["mutation_strength"] = _fila_num(col, "Fuerza mutacion", ga.mutation_strength,
-			0.0, 3.0, 0.05, "Desviacion del ruido, o amplitud del reemplazo.")
-	_campos_ga["mutation_mode"] = _fila_opt(col, "Tecnica mutacion (v)",
+			0, 20, 1, "They pass through intact. Without this the best can be lost.")
+	_campos_ga["episodes_per_individual"] = _fila_num(col, "Episodes/individual",
+			ga.episodes_per_individual, 1, 10, 1, "Its fitness is the MEAN of these.")
+	_campos_ga["mutation_rate"] = _fila_num(col, "Mutation rate (ii)", ga.mutation_rate,
+			0.0, 1.0, 0.01, "Probability that each weight mutates.")
+	_campos_ga["mutation_strength"] = _fila_num(col, "Mutation strength", ga.mutation_strength,
+			0.0, 3.0, 0.05, "Noise deviation, or range of the reset.")
+	_campos_ga["mutation_mode"] = _fila_opt(col, "Mutation technique (v)",
 			[Mutation.mode_name(Mutation.Mode.GAUSSIAN),
 			Mutation.mode_name(Mutation.Mode.RANDOM_RESET)], ga.mutation_mode,
-			"Gaussiana afina; reemplazo saca de optimos locales.")
-	_campos_ga["selection_mode"] = _fila_opt(col, "Tecnica seleccion (vi)",
+			"Gaussian refines; reset escapes local optima.")
+	_campos_ga["selection_mode"] = _fila_opt(col, "Selection technique (vi)",
 			[Selection.mode_name(Selection.Mode.TOURNAMENT),
 			Selection.mode_name(Selection.Mode.ROULETTE)], ga.selection_mode,
-			"El torneo compara; la ruleta necesita desplazar el fitness negativo.")
-	_campos_ga["selection_rate"] = _fila_num(col, "Tasa seleccion (iv)", ga.selection_rate,
-			0.05, 1.0, 0.05, "Fraccion superior que puede reproducirse.")
-	_campos_ga["tournament_size"] = _fila_num(col, "Tamano torneo", ga.tournament_size,
-			2, 10, 1, "Mas grande, mas presion selectiva.")
-	_campos_ga["crossover_mode"] = _fila_opt(col, "Tecnica cruce (vii)",
+			"Tournament compares; roulette has to shift negative fitness.")
+	_campos_ga["selection_rate"] = _fila_num(col, "Selection rate (iv)", ga.selection_rate,
+			0.05, 1.0, 0.05, "Top fraction that can reproduce.")
+	_campos_ga["tournament_size"] = _fila_num(col, "Tournament size", ga.tournament_size,
+			2, 10, 1, "Larger means more selective pressure.")
+	_campos_ga["crossover_mode"] = _fila_opt(col, "Crossover technique (vii)",
 			[Crossover.mode_name(Crossover.Mode.UNIFORM),
 			Crossover.mode_name(Crossover.Mode.ONE_POINT)], ga.crossover_mode,
-			"Uniforme mezcla peso a peso; un punto corta el vector.")
-	_campos_ga["init_mode"] = _fila_opt(col, "Pesos iniciales (iii)",
+			"Uniform mixes weight by weight; one-point cuts the vector.")
+	_campos_ga["init_mode"] = _fila_opt(col, "Initial weights (iii)",
 			[Genome.init_name(Genome.Init.RANDOM), Genome.init_name(Genome.Init.EQUAL),
 			Genome.init_name(Genome.Init.ZERO)], ga.init_mode,
-			"Con pesos nulos la primera generacion es ciega.")
+			"With zero weights the first generation is blind.")
 	_campos_ga["thresholding_mode"] = _fila_opt(col, "Thresholding (viii)",
 			[Thresholding.mode_name(Thresholding.Mode.SOFTMAX_ARGMAX),
 			Thresholding.mode_name(Thresholding.Mode.FIXED_THRESHOLD),
 			Thresholding.mode_name(Thresholding.Mode.STOCHASTIC)], ga.thresholding_mode,
-			"Como se convierte la salida de la red en UNA accion.")
-	_campos_ga["threshold_value"] = _fila_num(col, "Valor umbral", ga.threshold_value,
-			0.0, 1.0, 0.01, "Solo lo usa 'umbral_fijo'.")
-	_capas = _fila_texto(col, "Capas ocultas", _capas_a_texto(ga.hidden_layers),
-			"Comas: 10,6. Vacio = red shallow (alternativa a la profunda).")
+			"How the network's output is turned into ONE action.")
+	_campos_ga["threshold_value"] = _fila_num(col, "Threshold value", ga.threshold_value,
+			0.0, 1.0, 0.01, "Only used by 'umbral_fijo' (fixed threshold).")
+	_capas = _fila_texto(col, "Hidden layers", _capas_a_texto(ga.hidden_layers),
+			"Commas: 10,6. Empty = shallow network (alternative to the deep one).")
 
-	col.add_child(UI.seccion("CORRIDA"))
-	col.add_child(UI.parrafo("Cada etapa arranca con el mejor agente de la anterior "
-			+ "sembrando con el mejor. Desmarcar etapas abarata la corrida."))
+	col.add_child(UI.seccion("RUN"))
+	col.add_child(UI.parrafo("Each stage starts from the best agent of the previous one "
+			+ "by seeding with it. Unchecking stages makes the run cheaper."))
 	for e in ETAPAS:
 		var chk := CheckBox.new()
 		chk.text = str(e[1])
@@ -113,18 +113,18 @@ func construir(col: VBoxContainer) -> void:
 		col.add_child(chk)
 		_checks.append(chk)
 
-	_spin_segundos = _fila_num(col, "Duracion episodio (s)",
+	_spin_segundos = _fila_num(col, "Episode length (s)",
 			float(GameConfig.TRAINING_EPISODE_TICKS) / float(GameConfig.TICKS_PER_SECOND),
-			5, 60, 1, "Sin resolver en 30 s ya es empate.")
-	_spin_paralelo = _fila_num(col, "Arenas en paralelo", 16, 1, 32, 1,
-			"Cada una con su World2D. 16 fue el mejor punto medido.")
-	_spin_velocidad = _fila_num(col, "Aceleracion (x)", 30, 1, 60, 1,
-			"Se puede mover MIENTRAS corre. No cambia el resultado.")
-	_spin_semilla = _fila_num(col, "Semilla", 20260408, 0, 99999999, 1,
-			"Misma semilla y mismos ajustes = misma corrida.")
+			5, 60, 1, "Unresolved after 30 s counts as a draw.")
+	_spin_paralelo = _fila_num(col, "Parallel arenas", 16, 1, 32, 1,
+			"Each with its own World2D. 16 was the best point measured.")
+	_spin_velocidad = _fila_num(col, "Speed-up (x)", 30, 1, 60, 1,
+			"It can be changed WHILE running. It does not change the result.")
+	_spin_semilla = _fila_num(col, "Seed", 20260408, 0, 99999999, 1,
+			"Same seed and same settings = same run.")
 
 	_check_vitrina = CheckBox.new()
-	_check_vitrina.text = "Dibujar una arena en vivo"
+	_check_vitrina.text = "Draw one arena live"
 	_check_vitrina.button_pressed = true
 	_check_vitrina.add_theme_font_size_override("font_size", UI.T_PEQUENO)
 	col.add_child(_check_vitrina)
@@ -148,8 +148,8 @@ func _fila(padre: VBoxContainer, etiqueta: String, control: Control, hint: Strin
 	control.tooltip_text = hint
 	fila.add_child(control)
 	caja.add_child(fila)
-	# La ayuda va a la vista y no solo en el tooltip: en una demo delante de
-	# alguien, un tooltip que hay que descubrir con el raton es como no estar.
+	# The help is in plain view and not only in the tooltip: in a demo in front of
+	# someone, a tooltip you have to discover with the mouse might as well not be there.
 	caja.add_child(UI.parrafo(hint, UI.T_MICRO, UI.APAGADO))
 	padre.add_child(caja)
 
@@ -178,7 +178,7 @@ func _fila_texto(padre: VBoxContainer, etiqueta: String, valor: String,
 
 
 # =============================================================================
-# Formulario <-> datos
+# Form <-> data
 # =============================================================================
 
 func leer() -> void:
@@ -200,8 +200,8 @@ func leer() -> void:
 	ga.init_mode = (_campos_ga["init_mode"] as OptionButton).selected
 	ga.thresholding_mode = (_campos_ga["thresholding_mode"] as OptionButton).selected
 	ga.hidden_layers = _texto_a_capas(_capas.text)
-	# El elitismo no puede llevarse a mas individuos de los que hay: la
-	# poblacion siguiente se llenaria de copias y no quedaria sitio para hijos.
+	# Elitism cannot carry over more individuals than there are: the
+	# next population would fill up with copies and leave no room for children.
 	ga.elite_count = mini(ga.elite_count, maxi(0, ga.population_size - 1))
 
 
@@ -242,7 +242,7 @@ func restaurar() -> void:
 	cambio.emit()
 
 
-# --- Accesores ----------------------------------------------------------------
+# --- Accessors ----------------------------------------------------------------
 
 func paralelo() -> int: return int(_spin_paralelo.value)
 func velocidad() -> int: return int(_spin_velocidad.value)
@@ -261,8 +261,8 @@ func curriculum() -> Array:
 	return out
 
 
-## Cota ALTA del coste. Los episodios que acaban con un bando eliminado duran
-## menos que el corte, asi que en la practica sale por debajo.
+## UPPER bound on the cost. Episodes that end with a side eliminated last
+## less than the cutoff, so in practice it comes out lower.
 func estimacion() -> Dictionary:
 	var etapas := curriculum().size()
 	var pob := int((_campos_ga["population_size"] as SpinBox).value)
@@ -289,12 +289,12 @@ func _revisar_aviso() -> void:
 			modificado = true
 			break
 	_aviso.text = "" if not modificado else \
-			"Fitness modificado: el valor absoluto ya no es comparable con el Excel. " \
-			+ "Las victorias y la tasa de exito si lo siguen siendo."
+			"Modified fitness: the absolute value is no longer comparable with the Excel file. " \
+			+ "Wins and the success rate still are."
 
 
 # =============================================================================
-# Persistencia
+# Persistence
 # =============================================================================
 
 func guardar() -> bool:
@@ -332,7 +332,7 @@ func cargar() -> bool:
 		pesos.apply_dict(d["pesos_fitness"])
 	if d.get("config_ga") is Dictionary:
 		var bruto: Dictionary = (d["config_ga"] as Dictionary).duplicate()
-		# to_dict() no serializa las capas; van en su propia clave.
+		# to_dict() does not serialize the layers; they go in their own key.
 		if d.get("capas_ocultas") is Array:
 			bruto["capas_ocultas"] = d["capas_ocultas"]
 		ga = GAConfig.from_dict(bruto)
@@ -351,7 +351,7 @@ func cargar() -> bool:
 
 
 # =============================================================================
-# Utilidades
+# Helpers
 # =============================================================================
 
 func habilitar(si: bool) -> void:
@@ -367,8 +367,8 @@ func habilitar(si: bool) -> void:
 	for c in _checks:
 		(c as CheckBox).disabled = not si
 	_check_vitrina.disabled = not si
-	# La aceleracion se deja viva: cambiarla en caliente es seguro y es lo que
-	# permite bajar a x2 para mirar el combate y volver a subir.
+	# The speed-up is left live: changing it on the fly is safe and is what
+	# lets you drop to x2 to watch the fight and go back up.
 	_spin_velocidad.editable = true
 
 
@@ -379,8 +379,8 @@ static func _capas_a_texto(capas: Array) -> String:
 	return ", ".join(partes)
 
 
-## Acepta "10,6", "10 6", "10, 6" y vacio (= red shallow). Ignora lo que no sea
-## entero positivo en vez de fallar: es un campo libre en una demo.
+## Accepts "10,6", "10 6", "10, 6" and empty (= shallow network). Ignores anything that is not
+## a positive integer instead of failing: it is a free-form field in a demo.
 static func _texto_a_capas(texto: String) -> Array:
 	var out: Array = []
 	for parte in texto.replace(";", ",").replace(" ", ",").split(",", false):

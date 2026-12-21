@@ -1,13 +1,13 @@
 class_name IdleState
 extends EnemyState
-## Estado sin objetivo a la vista.
+## State with no target in sight.
 ##
-## Si el perfil patrulla (Tipo A y C) se desplaza a puntos transitables al azar.
-## Si no (Tipo B) se queda fijo barriendo el cono de vision, que es lo que hace
-## que una torreta siga siendo una amenaza sin moverse.
+## If the profile patrols (Types A and C) it moves to random walkable points.
+## If not (Type B) it stays fixed, sweeping its vision cone, which is what makes
+## a turret remain a threat without moving.
 
-const REPICK_TICKS := 150      # 2.5 s antes de elegir otro punto de patrulla
-const SCAN_SPEED := 0.9        # rad/s del barrido de vigilancia
+const REPICK_TICKS := 150      # 2.5 s before picking another patrol point
+const SCAN_SPEED := 0.9        # rad/s of the watch sweep
 
 var _patrol_point: Vector2 = Vector2.ZERO
 var _has_point: bool = false
@@ -19,25 +19,25 @@ func enter() -> void:
 
 
 func update(delta: float) -> void:
-	# Deteccion: prioridad maxima.
+	# Detection: top priority.
 	if aware():
-		# Aviso sonoro al ser detectado. En un top-down rapido es informacion
-		# de juego, no adorno: te enteras de que te vieron sin tener que mirar
-		# a ese lado de la pantalla.
+		# Sound cue when detected. In a fast top-down game it is game
+		# information, not decoration: you find out you were seen without having to look
+		# at that side of the screen.
 		Audio.play("alert", enemy.global_position)
 		machine.change_to(enemy.profile.detect_state)
 		return
 	if try_transition_to_potion():
 		return
 
-	# El sanador entra a apoyar aunque no vea al enemigo: su trabajo depende del
-	# estado de sus aliados, no de tener al rival delante.
+	# The healer goes into support even if it does not see the enemy: its job depends on the
+	# state of its allies, not on having the rival in front of it.
 	if machine.has(StateMachine.SUPPORT) and enemy.wounded_ally() != null:
 		machine.change_to(StateMachine.SUPPORT)
 		return
 
 	if not enemy.profile.patrols or enemy.move_speed <= 0.0:
-		# Vigilancia estatica: gira el cono lentamente.
+		# Static watch: it turns the cone slowly.
 		enemy.facing = enemy.facing.rotated(SCAN_SPEED * delta)
 		enemy.stop()
 		return
@@ -51,5 +51,5 @@ func update(delta: float) -> void:
 		_has_point = false
 		enemy.stop()
 	else:
-		# A media velocidad: patrullar no es perseguir.
+		# At half speed: patrolling is not chasing.
 		enemy.move_in_direction(dir, 0.55)

@@ -1,10 +1,10 @@
 class_name MeleeAttackState
 extends EnemyState
-## Atacar - cuerpo a cuerpo. Usado por el Tipo A y, como contraataque forzado a
-## quemarropa, por el Tipo C.
+## Attack - melee. Used by Type A and, as a forced point-blank counterattack,
+## by Type C.
 ##
-## Se sale con histeresis (1.35x el rango de entrada) para evitar el parpadeo
-## Atacar <-> Perseguir cuando el objetivo oscila justo en el borde del rango.
+## It exits with hysteresis (1.35x the entry range) to avoid flickering
+## Attack <-> Chase when the target hovers right at the edge of the range.
 
 const EXIT_HYSTERESIS := 1.35
 
@@ -23,7 +23,7 @@ func update(_delta: float) -> void:
 
 	var dist := target_distance()
 	if dist > enemy.profile.melee_range * EXIT_HYSTERESIS:
-		# El Tipo C vuelve a su juego a distancia; el Tipo A reanuda la caza.
+		# Type C goes back to its ranged game; Type A resumes the hunt.
 		machine.change_to(StateMachine.FLEE if enemy.profile.can_flee else StateMachine.CHASE)
 		return
 

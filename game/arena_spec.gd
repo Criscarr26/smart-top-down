@@ -1,47 +1,47 @@
 class_name ArenaSpec
 extends RefCounted
-## Descripcion declarativa de un combate. El Arena lo lee y monta el escenario.
-## Es la unidad de trabajo del harness de benchmark: un ArenaSpec = un episodio.
+## Declarative description of a fight. The Arena reads it and sets up the scenario.
+## It is the benchmark harness's unit of work: one ArenaSpec = one episode.
 
 enum Opponent { NONE, HUMAN, BOT }
 
 var level_name: String = "level_01"
-## Quien ocupa el bando "jugador": nadie, un humano al teclado, o el bot.
+## Who takes the "player" side: nobody, a human at the keyboard, or the bot.
 var opponent_kind: int = Opponent.BOT
-## Enemigos FSM a instanciar, como [{"type": "A", "count": 2}, ...].
+## FSM enemies to instance, as [{"type": "A", "count": 2}, ...].
 var fsm_enemies: Array = []
-## Cuantos agentes entrenados participan.
+## How many trained agents take part.
 var agent_count: int = 1
-## Genoma que cargan los agentes. Si es null, se usan pesos aleatorios.
+## Genome the agents load. If null, random weights are used.
 var agent_genome: Genome = null
 var ga_config: GAConfig = null
-## Pesos de la funcion de fitness de ESTE episodio. Si es null se usan los de
-## Fitness. Viaja aqui y no en un global mutable porque el SimPool corre varias
-## arenas a la vez: con estado compartido, cambiar los pesos para entrenar
-## alteraria tambien los episodios que se estuvieran evaluando.
+## Fitness function weights for THIS episode. If null, the ones in
+## Fitness are used. It travels here and not in a mutable global because the SimPool runs several
+## arenas at once: with shared state, changing the weights to train
+## would also alter the episodes being evaluated.
 var fitness_weights: Fitness.Weights = null
 var seed: int = 0
 var max_ticks: int = GameConfig.MAX_EPISODE_TICKS
 
-## Si el episodio termina al quedarse un bando sin nadie vivo.
+## Whether the episode ends when a side has nobody left alive.
 ##
-## Es true en TODOS los escenarios del benchmark: ahi el fin de bando es
-## exactamente la condicion que se mide. La partida por oleadas lo pone en false
-## porque entre oleada y oleada el bando enemigo esta legitimamente vacio; ahi el
-## final lo decide el director de oleadas o la muerte del jugador.
+## It is true in ALL the benchmark scenarios: there, the end of a side is
+## exactly the condition being measured. The wave match sets it to false
+## because between one wave and the next the enemy side is legitimately empty; there the
+## end is decided by the wave director or the player's death.
 var finish_on_side_wipe: bool = true
 
-## MODELADO IMPORTANTE:
-## En el juego, los enemigos A/B/C y el agente son todos enemigos del jugador.
-## Pero los escenarios del benchmark ("un enemigo tipo A vs 1 agente") los enfrentan
-## ENTRE SI. Cuando esto es true, los enemigos FSM se colocan en el bando
-## contrario al agente para que puedan pelear. En la partida jugable es false y
-## todos comparten bando contra el jugador humano.
+## IMPORTANT MODELING:
+## In the game, enemies A/B/C and the agent are all the player's enemies.
+## But the benchmark scenarios ("one Type A enemy vs 1 agent") pit them
+## AGAINST EACH OTHER. When this is true, the FSM enemies are placed on the side
+## opposite the agent so they can fight. In the playable match it is false and
+## they all share a side against the human player.
 var fsm_opposes_agent: bool = true
 
-## Etiqueta legible del escenario, para el CSV.
+## Readable label of the scenario, for the CSV.
 var scenario_id: String = "custom"
-var scenario_label: String = "Escenario personalizado"
+var scenario_label: String = "Custom scenario"
 
 
 static func create(p_scenario_id: String, p_label: String) -> ArenaSpec:

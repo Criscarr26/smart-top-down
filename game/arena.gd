@@ -1,21 +1,21 @@
 class_name Arena
 extends Node2D
-## Una instancia de combate: monta el nivel, corre la simulacion tick a tick y
-## produce el resultado del episodio.
+## A combat instance: sets up the level, runs the simulation tick by tick and
+## produces the episode result.
 ##
-## Es la misma clase para jugar y para entrenar. Que la partida jugable y las
-## miles de partidas del benchmark corran exactamente el mismo codigo es lo que
-## hace que el agente entrenado se comporte igual en ambas; si el entrenamiento
-## usara un simulador aparte, lo aprendido no transferiria.
+## It is the same class for playing and for training. That the playable match and the
+## thousands of benchmark matches run exactly the same code is what
+## makes the trained agent behave the same in both; if training
+## used a separate simulator, what was learned would not transfer.
 ##
-## ORDEN DE TICK (fijo, y de ahi la reproducibilidad):
-##   1. mantenimiento de actores (cooldowns, escudo)
-##   2. reasignacion de objetivos (cada TARGET_REFRESH_TICKS)
-##   3. decision + accion de cada actor, en orden estable de creacion
-##   4. proyectiles
-##   5. recogida de pociones
-##   6. puas
-##   7. condicion de fin
+## TICK ORDER (fixed, hence the reproducibility):
+##   1. actor upkeep (cooldowns, shield)
+##   2. target reassignment (every TARGET_REFRESH_TICKS)
+##   3. decision + action of each actor, in stable creation order
+##   4. projectiles
+##   5. potion pickup
+##   6. spikes
+##   7. end condition
 
 signal episode_finished(result: Dictionary)
 
@@ -25,31 +25,31 @@ var spec: ArenaSpec
 var data: LevelData
 var nav: NavGrid
 
-var actors: Array = []        # orden de creacion; NO reordenar
+var actors: Array = []        # creation order; do NOT reorder
 var projectiles: Array = []
 var potions: Array = []
 var spikes: Array = []
-var agents: Array = []        # solo AgentEnemy
-var opponents: Array = []     # todo lo que pelea contra los agentes
+var agents: Array = []        # AgentEnemy only
+var opponents: Array = []     # everything that fights against the agents
 
 var tick: int = 0
 var running: bool = false
 var interactive: bool = false
 var finished_reason: String = ""
 
-## Generador propio de esta arena. Es lo que permite correr episodios en
-## paralelo sin que se pisen la aleatoriedad (ver la nota en Actor.rng).
+## This arena's own generator. It is what allows running episodes in
+## parallel without their randomness interfering (see the note in Actor.rng).
 var rng := RandomNumberGenerator.new()
 
 var _walls: StaticBody2D
 var _actor_container: Node2D
 var _projectile_container: Node2D
 
-## Pesos del fitness de este episodio, ya resueltos.
+## This episode's fitness weights, already resolved.
 var _weights: Fitness.Weights
-## Copia local del radio de combate: _tick_engagement lo consulta en cada tick y
-## por cada par de actores, y bajar por la propiedad del objeto en ese bucle se
-## nota cuando corren 16 arenas a la vez.
+## Local copy of the combat radius: _tick_engagement reads it every tick and
+## for every pair of actors, and going down to the object's property in that loop
+## shows when 16 arenas run at once.
 var _engage_range: float = Fitness.ENGAGE_RANGE
 
 
@@ -94,14 +94,14 @@ func setup(p_spec: ArenaSpec, p_interactive: bool = false) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# El delta del motor se ignora deliberadamente: la simulacion avanza con
-	# GameConfig.SIM_DT para que acelerar con Engine.time_scale no cambie el
-	# resultado. Ver la nota en GameConfig.
+	# The engine's delta is deliberately ignored: the simulation advances with
+	# GameConfig.SIM_DT so that speeding up with Engine.time_scale does not change the
+	# result. See the note in GameConfig.
 	if running:
 		step()
 
 
-## Un tick completo de simulacion.
+## One complete simulation tick.
 func step() -> void:
 	tick += 1
 
@@ -132,14 +132,14 @@ func step() -> void:
 
 
 # =============================================================================
-# Construccion del escenario
+# Building the scenario
 # =============================================================================
 
 func _spawn_all() -> void:
-	# Los agentes ocupan las posiciones de aparicion de enemigo, y sus
-	# oponentes las del jugador: quedan separados por el ancho del nivel, que
-	# es lo que hace que el episodio empiece con una fase de aproximacion en
-	# lugar de con todos amontonados.
+	# The agents take the enemy spawn positions, and their
+	# opponents the player's: they end up separated by the width of the level, which
+	# is what makes the episode start with an approach phase instead of
+	# everyone bunched together.
 	var agent_points := _spawn_points(spec.agent_count, data.enemy_spawns)
 	for i in spec.agent_count:
 		_spawn_agent(agent_points[i])
@@ -161,17 +161,17 @@ func _spawn_all() -> void:
 			_spawn_fsm_enemy(type_id, opponent_points[idx])
 			idx += 1
 
-	# El sanador (Tipo D) necesita ver a sus companeros. Se le pasa la lista VIVA
-	# de actores, no una copia: se consulta cada pocos ticks y copiarla en cada
-	# consulta seria basura constante en un barrido de decenas de miles de
-	# episodios. Se inyecta al final porque hasta aqui no existen todos.
+	# The healer (Type D) needs to see its teammates. It is given the LIVE list
+	# of actors, not a copy: it is read every few ticks and copying it on every
+	# read would be constant garbage in a sweep of tens of thousands of
+	# episodes. It is injected at the end because until here they do not all exist.
 	for a in actors:
 		if a is Enemy:
 			(a as Enemy).squad = actors
 
 
-## Devuelve `count` posiciones de aparicion. Usa las del mapa mientras haya, y
-## luego celdas libres al azar; nunca falla por falta de puntos definidos.
+## Returns `count` spawn positions. Uses the map's while there are any, and
+## then random free cells; it never fails for lack of defined points.
 func _spawn_points(count: int, preferred: Array) -> Array:
 	var out: Array = []
 	for cell in preferred:
@@ -191,7 +191,7 @@ func _spawn_points(count: int, preferred: Array) -> Array:
 					break
 			if not too_close:
 				out.append(world)
-	# Ultimo recurso: repite el centro del nivel.
+	# Last resort: repeat the level center.
 	while out.size() < count:
 		out.append(data.cell_center(Vector2i(data.width / 2, data.height / 2)))
 	return out
@@ -219,9 +219,9 @@ func _spawn_fsm_enemy(type_id: String, at: Vector2) -> void:
 	enemy.position = at
 	_register(enemy)
 	enemy.configure(EnemyProfile.by_type(type_id), nav, potions)
-	# En los escenarios del benchmark los enemigos FSM son los RIVALES del
-	# agente, asi que van al bando contrario. En la partida jugable comparten
-	# bando con el agente contra el jugador humano.
+	# In the benchmark scenarios the FSM enemies are the agent's RIVALS,
+	# so they go on the opposite side. In the playable match they share
+	# a side with the agent against the human player.
 	enemy.setup_team(Actor.Team.PLAYER if spec.fsm_opposes_agent else Actor.Team.ENEMY)
 	_enable_visuals(enemy)
 	if spec.fsm_opposes_agent:
@@ -246,19 +246,19 @@ func _spawn_player(at: Vector2) -> void:
 	opponents.append(player)
 
 
-## Crea el sprite del actor, ya con su `sprite_kind` definitivo. Solo en modo
-## interactivo.
+## Creates the actor's sprite, already with its final `sprite_kind`. Only in
+## interactive mode.
 func _enable_visuals(actor: Actor) -> void:
 	if interactive:
 		actor.enable_visuals()
 
 
-## Instancia un enemigo FSM en caliente, a `minimo` pixeles como poco de un
-## punto dado (normalmente el jugador). Lo usa el director de oleadas.
+## Instances an FSM enemy at runtime, at least `minimo` pixels from a
+## given point (usually the player). The wave director uses it.
 ##
-## El benchmark no lo llama nunca: sus escenarios se declaran enteros en el
-## ArenaSpec antes de empezar, que es lo que los hace reproducibles. Aparecer
-## enemigos a mitad de episodio es una mecanica del modo jugable.
+## The benchmark never calls it: its scenarios are fully declared in the
+## ArenaSpec before starting, which is what makes them reproducible. Spawning
+## enemies mid-episode is a playable-mode mechanic.
 func spawn_wave_enemy(type_id: String, lejos_de: Vector2, minimo: float = 250.0) -> Enemy:
 	var candidatas := _shuffled(nav.free_cells())
 	var punto := Vector2.ZERO
@@ -270,8 +270,8 @@ func spawn_wave_enemy(type_id: String, lejos_de: Vector2, minimo: float = 250.0)
 			encontrado = true
 			break
 	if not encontrado:
-		# Nivel pequeno o jugador en el centro: se acepta el punto mas lejano
-		# que haya en vez de no aparecer.
+		# Small level or player in the center: the farthest point available
+		# is accepted instead of not spawning.
 		var mejor := -1.0
 		for c in candidatas:
 			var mundo: Vector2 = nav.cell_to_world(c)
@@ -286,15 +286,15 @@ func spawn_wave_enemy(type_id: String, lejos_de: Vector2, minimo: float = 250.0)
 	var nuevo := actors[actors.size() - 1] as Enemy
 	if interactive and nuevo != null:
 		nuevo.enable_visuals()
-	# La escuadra es la lista viva, pero los que ya existian la recibieron antes
-	# de que este naciera; basta con darsela al nuevo.
+	# The squad is the live list, but the ones that already existed got it before
+	# this one was born; it is enough to give it to the new one.
 	if nuevo != null:
 		nuevo.squad = actors
 	_assign_targets()
 	return nuevo
 
 
-## Fisher-Yates con el generador de la arena.
+## Fisher-Yates with the arena's generator.
 func _shuffled(arr: Array) -> Array:
 	var out := arr.duplicate()
 	for i in range(out.size() - 1, 0, -1):
@@ -310,20 +310,20 @@ func _register(actor: Actor) -> void:
 	actor.projectile_requested.connect(_on_projectile_requested)
 	_actor_container.add_child(actor)
 	actors.append(actor)
-	# En el benchmark no hay nada que dibujar: apagar _process de cada actor
-	# ahorra un queue_redraw por actor y por frame en decenas de arenas.
+	# In the benchmark there is nothing to draw: turning off each actor's _process
+	# saves one queue_redraw per actor per frame across dozens of arenas.
 	actor.set_process(interactive)
-	# OJO: enable_visuals() NO se llama aqui. `sprite_kind` lo fija configure(),
-	# que corre despues de _register(), asi que hacerlo aqui daria a todos los
-	# actores el sprite por defecto (el del jugador). Cada _spawn_* lo llama al
-	# terminar de configurar.
+	# NOTE: enable_visuals() is NOT called here. `sprite_kind` is set by configure(),
+	# which runs after _register(), so doing it here would give every
+	# actor the default sprite (the player's). Each _spawn_* calls it when it
+	# finishes configuring.
 
 
 # =============================================================================
-# Sub-sistemas del tick
+# Tick subsystems
 # =============================================================================
 
-## Cada actor apunta al rival vivo mas cercano del bando contrario.
+## Each actor targets the nearest live rival on the opposing side.
 func _assign_targets() -> void:
 	for a in actors:
 		var actor := a as Actor
@@ -358,7 +358,7 @@ func _on_projectile_requested(shooter: Actor, from: Vector2, dir: Vector2, damag
 
 
 func _tick_projectiles() -> void:
-	# Se recorre al reves para poder borrar sin invalidar los indices.
+	# Walked backwards so items can be deleted without invalidating the indexes.
 	for i in range(projectiles.size() - 1, -1, -1):
 		var p := projectiles[i] as Projectile
 		if p == null or not is_instance_valid(p):
@@ -384,8 +384,8 @@ func _tick_potions() -> void:
 					<= GameConfig.POTION_PICKUP_RADIUS + GameConfig.ACTOR_RADIUS:
 				if potion.take():
 					actor.potions += 1
-					# Los enemigos la beben en el acto; el jugador y el bot la
-					# guardan y deciden cuando usarla.
+					# Enemies drink it on the spot; the player and the bot
+					# keep it and decide when to use it.
 					if actor.auto_use_potions:
 						actor.try_use_potion()
 				break
@@ -399,18 +399,18 @@ func _tick_spikes() -> void:
 		for s in spikes:
 			if (s as Spike).kills(actor.global_position):
 				Audio.play("spike", actor.global_position)
-				actor.die(null)   # sin atacante: la pua no acredita kill a nadie
+				actor.die(null)   # no attacker: the spike credits the kill to nobody
 				break
 
 
-## El episodio acaba cuando un BANDO entero cae, no cuando caen los actores de
-## una lista concreta. Se cuenta por equipo porque en la partida jugable los
-## enemigos FSM comparten bando con el agente contra el jugador humano, y
-## mirando solo `agents` y `opponents` esos enemigos no contarian para nada.
-## Cuenta los ticks que cada actor pasa en rango de combate con un rival vivo.
-## Es el termino de shaping de la funcion de fitness: sin el, el algoritmo
-## genetico no distingue entre un agente que busca pelea y uno que se esconde
-## hasta que alguno aprende por azar a hacer dano.
+## The episode ends when a whole SIDE falls, not when the actors of
+## a specific list fall. It is counted by team because in the playable match the
+## FSM enemies share a side with the agent against the human player, and
+## looking only at `agents` and `opponents` those enemies would not count at all.
+## Counts the ticks each actor spends in combat range of a live rival.
+## It is the fitness function's shaping term: without it, the genetic
+## algorithm cannot tell an agent that looks for a fight from one that hides
+## until one of them learns by chance to deal damage.
 func _tick_engagement() -> void:
 	for a in actors:
 		var actor := a as Actor
@@ -458,7 +458,7 @@ func _finish(reason: String) -> void:
 
 
 # =============================================================================
-# Resultado del episodio (las 4 metricas del informe)
+# Episode result (the report's 4 metrics)
 # =============================================================================
 
 func build_result() -> Dictionary:
@@ -505,17 +505,17 @@ func build_result() -> Dictionary:
 	elif agents_alive == 0 and opponents_alive > 0:
 		winner = "oponente"
 
-	# Tiempo de vida medio por bando, en segundos.
+	# Average lifetime per side, in seconds.
 	var agent_life := float(agent_ticks) / float(n_agents) / float(GameConfig.TICKS_PER_SECOND)
 	var opp_life := 0.0
 	if not opponents.is_empty():
 		opp_life = float(opp_ticks) / float(opponents.size()) / float(GameConfig.TICKS_PER_SECOND)
 
-	# DPS: dano infligido dividido entre el tiempo que el bando estuvo vivo.
+	# DPS: damage dealt divided by the time the side was alive.
 	var agent_dps := 0.0 if agent_life <= 0.0 else agent_damage / agent_life
 	var opp_dps := 0.0 if opp_life <= 0.0 else opp_damage / opp_life
 
-	# Tasa de exito: cuantos oponentes mato el agente sobre el total que habia.
+	# Success rate: how many opponents the agent killed out of the total there were.
 	var success_rate := 0.0
 	if not opponents.is_empty():
 		success_rate = clampf(float(agent_kills) / float(opponents.size()), 0.0, 1.0)
@@ -537,22 +537,22 @@ func build_result() -> Dictionary:
 		"motivo_fin": finished_reason,
 		"duracion_s": seconds,
 		"ticks": tick,
-		# --- las 4 metricas del informe ---
+		# --- the report's 4 metrics ---
 		"ganador": winner,
 		"tiempo_vida_agente_s": agent_life,
 		"tiempo_vida_oponente_s": opp_life,
 		"dps_agente": agent_dps,
 		"dps_oponente": opp_dps,
 		"tasa_exito": success_rate,
-		# --- soporte para el analisis ---
+		# --- analysis support ---
 		"dano_hecho_agente": agent_damage,
 		"dano_recibido_agente": agent_taken,
 		"kills_agente": agent_kills,
 		"pociones_agente": agent_potions,
-		# Cuantos agentes ENTRARON al combate, no solo cuantos quedan vivos. Sin
-		# esta columna no se puede distinguir en la tabla un escenario de un
-		# agente de uno de varios en el que murieron casi todos: en ambos casos
-		# "agentes_vivos" acaba en 1 o en 0.
+		# How many agents ENTERED combat, not just how many are still alive. Without
+		# this column the table cannot tell a one-agent scenario from
+		# a several-agent one where almost all died: in both cases
+		# "agentes_vivos" ends at 1 or 0.
 		"agentes_total": agents.size(),
 		"agentes_vivos": agents_alive,
 		"oponentes_vivos": opponents_alive,
@@ -564,7 +564,7 @@ func build_result() -> Dictionary:
 	}
 
 
-## Suma de fitness de los agentes. Lo usa el entrenador.
+## Sum of the agents' fitness. The trainer uses it.
 func agent_fitness() -> float:
 	var victory := true
 	for o in opponents:
@@ -580,7 +580,7 @@ func agent_fitness() -> float:
 
 
 # =============================================================================
-# Presentacion
+# Presentation
 # =============================================================================
 
 func _draw() -> void:
@@ -595,9 +595,9 @@ func world_size() -> Vector2:
 	return Vector2(data.width, data.height) * GameConfig.CELL_SIZE
 
 
-## Libera las referencias ciclicas de todos los actores antes de destruir la
-## arena. Sin esto, el barrido del benchmark deja atras cada enemigo que ha
-## creado y la memoria del proceso crece durante horas (ver Actor.dispose).
+## Frees the cyclic references of all actors before destroying the
+## arena. Without this, the benchmark sweep leaves behind every enemy it has
+## created and the process memory grows for hours (see Actor.dispose).
 func dispose() -> void:
 	running = false
 	for a in actors:

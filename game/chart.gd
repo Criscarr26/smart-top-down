@@ -1,12 +1,12 @@
 class_name Chart
 extends Control
-## Grafica de lineas reutilizable, con varias series y marcas verticales.
+## Reusable line chart, with several series and vertical markers.
 ##
-## Sustituye a la curva a medida que tenia la pantalla de entrenamiento. Se usa
-## para el fitness por generacion, la tasa de victoria y el reparto de acciones,
-## y todas se ven igual porque son el mismo control.
+## It replaces the custom curve the training screen had. It is used
+## for fitness per generation, win rate and action breakdown,
+## and they all look the same because they are the same control.
 ##
-## Nunca inventa datos: si una serie esta vacia, dibuja el marco y lo dice.
+## It never invents data: if a series is empty, it draws the frame and says so.
 
 class Serie extends RefCounted:
 	var nombre: String
@@ -27,12 +27,12 @@ const MARGEN_INF := 16.0
 
 var titulo: String = ""
 var series: Array = []
-## Indices del eje X donde pintar una linea vertical (cambios de etapa).
+## X-axis indexes where a vertical line is painted (stage changes).
 var marcas: Array = []
 var etiqueta_x: String = ""
-## Fuerza el minimo del eje Y en 0 (util para porcentajes y conteos).
+## Forces the Y-axis minimum to 0 (useful for percentages and counts).
 var base_cero: bool = false
-## Sufijo del eje Y ("%" para tasas).
+## Y-axis suffix ("%" for rates).
 var sufijo: String = ""
 
 
@@ -75,7 +75,7 @@ func _draw() -> void:
 	var n := _puntos_maximos()
 	if n < 2:
 		UI.texto_dibujado(self, Vector2(size.x * 0.5, size.y * 0.5),
-				"sin datos todavia", UI.T_PEQUENO, UI.APAGADO, HORIZONTAL_ALIGNMENT_CENTER)
+				"no data yet", UI.T_PEQUENO, UI.APAGADO, HORIZONTAL_ALIGNMENT_CENTER)
 		_leyenda()
 		return
 
@@ -87,8 +87,8 @@ func _draw() -> void:
 			hi = maxf(hi, float(v))
 	if base_cero:
 		lo = minf(lo, 0.0)
-	# Rango minimo: sin esto una serie plana (justo el sintoma del agente que no
-	# aprende) se dibuja como ruido a pantalla completa y enganaria al ojo.
+	# Minimum range: without this a flat series (exactly the symptom of an agent that does not
+	# learn) is drawn as full-screen noise and would fool the eye.
 	if hi - lo < 0.0001:
 		hi = lo + 1.0
 	var margen_rango := (hi - lo) * 0.08
@@ -100,7 +100,7 @@ func _draw() -> void:
 	var y_de := func(v: float) -> float:
 		return MARGEN_SUP + alto * (1.0 - (v - lo) / (hi - lo))
 
-	# Rejilla horizontal en tres niveles, con sus valores.
+	# Horizontal grid at three levels, with their values.
 	for i in 3:
 		var t := float(i) / 2.0
 		var v: float = lo + (hi - lo) * (1.0 - t)
@@ -110,7 +110,7 @@ func _draw() -> void:
 		UI.texto_dibujado(self, Vector2(MARGEN_IZQ - 5, y + 3),
 				_formato(v), UI.T_MICRO, UI.APAGADO, HORIZONTAL_ALIGNMENT_RIGHT)
 
-	# Eje del cero, si el rango lo cruza.
+	# Zero axis, if the range crosses it.
 	if lo < 0.0 and hi > 0.0:
 		var y0: float = y_de.call(0.0)
 		draw_line(Vector2(MARGEN_IZQ, y0), Vector2(size.x - MARGEN_DER, y0),

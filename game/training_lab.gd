@@ -1,27 +1,27 @@
 extends Control
-## Laboratorio de entrenamiento: pantalla completa, tres columnas.
+## Training lab: full screen, three columns.
 ##
-##   izquierda  configuracion (heuristica, algoritmo genetico, corrida)
-##   centro     la arena dibujandose, con los sensores y las decisiones encima
-##   derecha    metricas reales, graficas y registro
+##   left    settings (heuristics, genetic algorithm, run)
+##   center  the arena being drawn, with the sensors and decisions on top
+##   right   real metrics, charts and log
 ##
-## Sustituye al panel apretado que habia dentro del menu. La diferencia no es de
-## tamano: aqui se puede mirar UN episodio con detalle mientras corren otros
-## quince, comparar la curva con lo que hace el agente en pantalla, y cambiar la
-## velocidad para pasar de "ver el combate" a "terminar la corrida" sin parar.
+## It replaces the cramped panel that used to be inside the menu. The difference is not
+## size: here you can watch ONE episode in detail while fifteen others run,
+## compare the curve with what the agent does on screen, and change the
+## speed to go from "watching the fight" to "finishing the run" without stopping.
 ##
-## Corre el MISMO Trainer, el MISMO SimPool y las MISMAS Arena que el barrido del
-## benchmark. Si tuviera un simulador propio, lo que se aprende aqui no tendria
-## por que valer alla y el proyecto entero dejaria de sostenerse.
+## It runs the SAME Trainer, the SAME SimPool and the SAME Arenas as the
+## benchmark sweep. If it had its own simulator, what is learned here would have no
+## reason to hold there and the whole project would stop holding up.
 ##
-## Ninguna cifra del panel es decorativa: todas salen de TrainingMetrics, que a
-## su vez solo consume lo que el Trainer midio en episodios que ocurrieron.
+## No figure on the panel is decorative: they all come from TrainingMetrics, which in
+## turn only consumes what the Trainer measured in episodes that happened.
 
 const RUTA_GENOMA := "user://genoma_entrenado.json"
 const RUTA_EVALUACION := "user://evaluacion_agente.csv"
 
-## Repeticiones por escenario al evaluar. Las mismas que uso el barrido
-## entregado, para que la tabla se compare sin corregir por tamano de muestra.
+## Repetitions per scenario when evaluating. The same ones the delivered sweep
+## used, so the table compares without correcting for sample size.
 const REPETICIONES_EVAL := 5
 
 var cfg := TrainingConfig.new()
@@ -35,8 +35,8 @@ var _mejor_genoma: Genome = null
 var _config_genoma: GAConfig = null
 
 var _vista: ArenaView
-## Segunda vista, la de la ventana aparte, con sus propias metricas. Ambas son
-## null mientras la ventana esta cerrada.
+## Second view, the one in the separate window, with its own metrics. Both are
+## null while the window is closed.
 var _vista_grande: ArenaView
 var _metricas_ventana: PanelMetricas
 var _ventana: Window
@@ -100,7 +100,7 @@ func _process(_delta: float) -> void:
 
 
 # =============================================================================
-# Interfaz
+# Interface
 # =============================================================================
 
 func _construir() -> void:
@@ -139,12 +139,12 @@ func _barra_superior() -> Control:
 	var izq := VBoxContainer.new()
 	izq.add_theme_constant_override("separation", 0)
 	izq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	izq.add_child(UI.etiqueta("LABORATORIO DE ENTRENAMIENTO", 22, UI.ACENTO))
+	izq.add_child(UI.etiqueta("TRAINING LAB", 22, UI.ACENTO))
 	_label_coste = UI.parrafo("", UI.T_MICRO, UI.TENUE)
 	izq.add_child(_label_coste)
 	fila.add_child(izq)
 
-	_label_estado = UI.etiqueta("LISTO", UI.T_SECCION, UI.TENUE)
+	_label_estado = UI.etiqueta("READY", UI.T_SECCION, UI.TENUE)
 	_label_estado.custom_minimum_size = Vector2(120, 0)
 	_label_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -156,13 +156,13 @@ func _barra_superior() -> Control:
 	_barra_progreso.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila.add_child(_barra_progreso)
 
-	_b_entrenar = UI.boton("Entrenar", _entrenar, 34, true)
+	_b_entrenar = UI.boton("Train", _entrenar, 34, true)
 	_b_entrenar.custom_minimum_size = Vector2(96, 34)
-	_b_pausar = UI.boton("Pausar", _pausar, 34)
+	_b_pausar = UI.boton("Pause", _pausar, 34)
 	_b_pausar.custom_minimum_size = Vector2(84, 34)
-	_b_detener = UI.boton("Detener", _detener, 34)
+	_b_detener = UI.boton("Stop", _detener, 34)
 	_b_detener.custom_minimum_size = Vector2(84, 34)
-	_b_evaluar = UI.boton("Evaluar", _evaluar, 34)
+	_b_evaluar = UI.boton("Evaluate", _evaluar, 34)
 	_b_evaluar.custom_minimum_size = Vector2(96, 34)
 	for b in [_b_entrenar, _b_pausar, _b_detener, _b_evaluar]:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -186,13 +186,13 @@ func _columna_config() -> Control:
 	col.add_child(UI.separador())
 	var f1 := HBoxContainer.new()
 	f1.add_theme_constant_override("separation", 6)
-	f1.add_child(UI.boton("Por defecto", func() -> void:
+	f1.add_child(UI.boton("Defaults", func() -> void:
 			cfg.restaurar()
-			_escribir("Valores por defecto restaurados.")))
-	f1.add_child(UI.boton("Guardar", func() -> void:
-			_escribir("Ajustes guardados." if cfg.guardar() else "No se pudo guardar.")))
-	f1.add_child(UI.boton("Cargar", func() -> void:
-			_escribir("Ajustes cargados." if cfg.cargar() else "No hay ajustes guardados.")))
+			_escribir("Default values restored.")))
+	f1.add_child(UI.boton("Save", func() -> void:
+			_escribir("Settings saved." if cfg.guardar() else "Could not save.")))
+	f1.add_child(UI.boton("Load", func() -> void:
+			_escribir("Settings loaded." if cfg.cargar() else "No saved settings.")))
 	col.add_child(f1)
 	return scroll
 
@@ -210,16 +210,16 @@ func _columna_centro() -> Control:
 
 	var barra := HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 6)
-	barra.add_child(UI.etiqueta("Ver:", UI.T_PEQUENO, UI.TENUE))
-	barra.add_child(_toggle("Sensores", true, func(on: bool) -> void:
+	barra.add_child(UI.etiqueta("Show:", UI.T_PEQUENO, UI.TENUE))
+	barra.add_child(_toggle("Sensors", true, func(on: bool) -> void:
 			_con_overlay(func(o: AgentOverlay) -> void: o.mostrar_sensores = on)))
-	barra.add_child(_toggle("Red -> accion", true, func(on: bool) -> void:
+	barra.add_child(_toggle("Network -> action", true, func(on: bool) -> void:
 			_con_overlay(func(o: AgentOverlay) -> void: o.mostrar_salidas = on)))
-	barra.add_child(_toggle("Ruta A*", true, func(on: bool) -> void:
+	barra.add_child(_toggle("A* path", true, func(on: bool) -> void:
 			_con_overlay(func(o: AgentOverlay) -> void: o.mostrar_ruta = on)))
-	barra.add_child(_toggle("Rastro", true, func(on: bool) -> void:
+	barra.add_child(_toggle("Trail", true, func(on: bool) -> void:
 			_con_overlay(func(o: AgentOverlay) -> void: o.mostrar_rastro = on)))
-	_b_ventana = UI.boton("Ventana aparte", _alternar_ventana, 26)
+	_b_ventana = UI.boton("Separate window", _alternar_ventana, 26)
 	_b_ventana.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_b_ventana.custom_minimum_size = Vector2(130, 26)
 	barra.add_child(_b_ventana)
@@ -235,9 +235,9 @@ func _columna_centro() -> Control:
 
 	var pie := HBoxContainer.new()
 	pie.add_theme_constant_override("separation", 6)
-	_b_jugar = UI.boton("Jugar contra este agente", _jugar)
+	_b_jugar = UI.boton("Play against this agent", _jugar)
 	pie.add_child(_b_jugar)
-	_b_volver = UI.boton("Volver al menu", func() -> void:
+	_b_volver = UI.boton("Back to menu", func() -> void:
 			get_tree().change_scene_to_file("res://game/main_menu.tscn"))
 	pie.add_child(_b_volver)
 	col.add_child(pie)
@@ -275,18 +275,18 @@ func _columna_metricas() -> Control:
 	col.add_child(_panel_metricas)
 
 	_chart_fitness = Chart.new()
-	_chart_fitness.titulo = "FITNESS POR GENERACION"
-	_chart_fitness.etiqueta_x = "generacion"
-	_chart_fitness.anadir_serie("mejor", UI.EXITO, 1.8)
-	_chart_fitness.anadir_serie("medio", UI.ACENTO, 1.3)
+	_chart_fitness.titulo = "FITNESS PER GENERATION"
+	_chart_fitness.etiqueta_x = "generation"
+	_chart_fitness.anadir_serie("best", UI.EXITO, 1.8)
+	_chart_fitness.anadir_serie("mean", UI.ACENTO, 1.3)
 	col.add_child(_chart_fitness)
 
 	_chart_victoria = Chart.new()
-	_chart_victoria.titulo = "TASA DE VICTORIA POR GENERACION"
-	_chart_victoria.etiqueta_x = "generacion"
+	_chart_victoria.titulo = "WIN RATE PER GENERATION"
+	_chart_victoria.etiqueta_x = "generation"
 	_chart_victoria.base_cero = true
 	_chart_victoria.sufijo = "%"
-	_chart_victoria.anadir_serie("victorias", UI.VIOLETA, 1.8)
+	_chart_victoria.anadir_serie("wins", UI.VIOLETA, 1.8)
 	col.add_child(_chart_victoria)
 
 	_panel_acciones = PanelAcciones.new()
@@ -297,7 +297,7 @@ func _columna_metricas() -> Control:
 
 
 # =============================================================================
-# Entrenamiento
+# Training
 # =============================================================================
 
 func _entrenar() -> void:
@@ -306,7 +306,7 @@ func _entrenar() -> void:
 	cfg.leer()
 	var curriculum := cfg.curriculum()
 	if curriculum.is_empty():
-		_escribir("[color=#fb8]No hay ninguna etapa marcada.[/color]")
+		_escribir("[color=#fb8]No stage is selected.[/color]")
 		return
 
 	_ocupado = true
@@ -318,7 +318,7 @@ func _entrenar() -> void:
 	_chart_victoria.limpiar()
 	m.iniciar(curriculum.size(), cfg.ga.generations)
 
-	_escribir("[color=#5de]Topologia %s - poblacion %d - %d generaciones x %d etapas[/color]"
+	_escribir("[color=#5de]Topology %s - population %d - %d generations x %d stages[/color]"
 			% ["-".join(cfg.ga.topology().map(func(v: int) -> String: return str(v))),
 			cfg.ga.population_size, cfg.ga.generations, curriculum.size()])
 
@@ -341,7 +341,7 @@ func _al_empezar_etapa(indice: int, nombre: String) -> void:
 	m.empezar_etapa(indice, nombre)
 	_chart_fitness.marcar(m.serie_mejor.size())
 	_chart_victoria.marcar(m.serie_victoria.size())
-	_escribir("[color=#5de]Etapa %d/%d: %s[/color]"
+	_escribir("[color=#5de]Stage %d/%d: %s[/color]"
 			% [indice + 1, m.etapas_totales, nombre])
 
 
@@ -353,7 +353,7 @@ func _al_terminar_generacion(_indice: int, generacion: int, stats: Dictionary) -
 	_chart_fitness.queue_redraw()
 	_chart_victoria.queue_redraw()
 	_vista.subtitulo = "gen %d/%d" % [generacion + 1, cfg.ga.generations]
-	_escribir("  gen %2d/%d   mejor=%8.2f  medio=%8.2f  victorias %d/%d" % [
+	_escribir("  gen %2d/%d   best=%8.2f  mean=%8.2f  wins %d/%d" % [
 		generacion + 1, cfg.ga.generations, float(stats["mejor"]), float(stats["medio"]),
 		int(stats.get("victorias", 0)), int(stats.get("episodios", 0))])
 
@@ -363,8 +363,8 @@ func _pausar() -> void:
 		return
 	_trainer.paused = not _trainer.paused
 	m.pausar(_trainer.paused)
-	_b_pausar.text = "Reanudar" if _trainer.paused else "Pausar"
-	_escribir("[color=#fb8]Pausado.[/color]" if _trainer.paused else "Reanudado.")
+	_b_pausar.text = "Resume" if _trainer.paused else "Pause"
+	_escribir("[color=#fb8]Paused.[/color]" if _trainer.paused else "Resumed.")
 
 
 func _detener() -> void:
@@ -372,7 +372,7 @@ func _detener() -> void:
 		_trainer.paused = false
 		_trainer.abort = true
 		_b_detener.disabled = true
-		_escribir("[color=#fb8]Parando al terminar el lote en curso...[/color]")
+		_escribir("[color=#fb8]Stopping when the current batch finishes...[/color]")
 
 
 func _terminar(mejor: Genome, curriculum: Array) -> void:
@@ -386,11 +386,11 @@ func _terminar(mejor: Genome, curriculum: Array) -> void:
 	_entrenando = false
 	_ocupado = false
 	cfg.habilitar(true)
-	_b_pausar.text = "Pausar"
+	_b_pausar.text = "Pause"
 	m.terminar(parado)
 
 	if mejor == null:
-		_escribir("[color=#f88]No se llego a evaluar ninguna generacion.[/color]")
+		_escribir("[color=#f88]No generation was evaluated.[/color]")
 		_actualizar_botones()
 		return
 
@@ -398,19 +398,19 @@ func _terminar(mejor: Genome, curriculum: Array) -> void:
 	_config_genoma = cfg.ga.duplicate_config()
 	for e in m.por_etapa:
 		var ep := int(e["episodios"])
-		_escribir("  %s: mejor %.2f, victorias %d/%d (%.0f%%)" % [e["etapa"],
+		_escribir("  %s: best %.2f, wins %d/%d (%.0f%%)" % [e["etapa"],
 				float(e["mejor"]), int(e["victorias"]), ep,
 				0.0 if ep == 0 else 100.0 * float(e["victorias"]) / float(ep)])
 
 	if _guardar_genoma(mejor, curriculum, curva):
-		_escribir("[color=#8f9]Agente guardado en %s[/color]"
+		_escribir("[color=#8f9]Agent saved to %s[/color]"
 				% ProjectSettings.globalize_path(RUTA_GENOMA))
-	_escribir("Pulsa Evaluar para medirlo en los 10 escenarios del nivel de validacion.")
+	_escribir("Press Evaluate to measure it on the 10 scenarios of the validation level.")
 	_actualizar_botones()
 
 
 # =============================================================================
-# Evaluacion
+# Evaluation
 # =============================================================================
 
 func _evaluar() -> void:
@@ -418,7 +418,7 @@ func _evaluar() -> void:
 		return
 	var agente := _resolver_agente()
 	if agente.is_empty():
-		_escribir("[color=#fb8]No hay agente entrenado todavia.[/color]")
+		_escribir("[color=#fb8]There is no trained agent yet.[/color]")
 		return
 	var genoma: Genome = agente[0]
 	var config: GAConfig = agente[1]
@@ -427,7 +427,7 @@ func _evaluar() -> void:
 	m.estado = TrainingMetrics.Estado.EVALUANDO
 	cfg.habilitar(false)
 	_actualizar_botones()
-	_escribir("[color=#a8f]Evaluando: 10 escenarios x %d repeticiones en el nivel de validacion[/color]"
+	_escribir("[color=#a8f]Evaluating: 10 scenarios x %d repetitions on the validation level[/color]"
 			% REPETICIONES_EVAL)
 
 	_abrir_pool()
@@ -435,15 +435,15 @@ func _evaluar() -> void:
 	for rep in REPETICIONES_EVAL:
 		var specs := ScenarioCatalog.all(config, genoma)
 		for i in specs.size():
-			# Mismas semillas que benchmark_runner, para que la tabla se compare
-			# con la del Excel escenario por escenario.
+			# Same seeds as benchmark_runner, so the table can be compared
+			# with the Excel file's scenario by scenario.
 			(specs[i] as ArenaSpec).seed = cfg.semilla() + rep * 7919 + i * 131
 			(specs[i] as ArenaSpec).fitness_weights = cfg.pesos
 		var res: Array = await _pool.run_batch(specs)
 		for r in res:
 			if r is Dictionary:
 				filas.append(r)
-		_vista.subtitulo = "evaluacion %d/%d" % [rep + 1, REPETICIONES_EVAL]
+		_vista.subtitulo = "evaluation %d/%d" % [rep + 1, REPETICIONES_EVAL]
 
 	_cerrar_pool()
 	_ocupado = false
@@ -474,18 +474,18 @@ func _resolver_agente() -> Array:
 	var config := GAConfig.from_dict(bruto)
 	var genoma := Genome.from_dict(d["genoma"])
 	if genoma.size() != NeuralNetwork.new(config.topology()).param_count():
-		_escribir("[color=#f88]El agente guardado no encaja con su topologia.[/color]")
+		_escribir("[color=#f88]The saved agent does not match its topology.[/color]")
 		return []
 	return [genoma, config]
 
 
 func _mostrar_tabla(filas: Array) -> void:
 	if filas.is_empty():
-		_escribir("[color=#f88]La evaluacion no produjo resultados.[/color]")
+		_escribir("[color=#f88]The evaluation produced no results.[/color]")
 		return
 	var tabla := BenchmarkTables.per_scenario(filas)
 	var lineas: Array = ["[code]" + "%-19s %3s %3s %8s %7s %7s %6s %6s"
-			% ["Escenario", "Ag", "Op", "Victoria", "Exito", "Kills", "DPS", "Vida"]]
+			% ["Scenario", "Ag", "Op", "Wins", "Success", "Kills", "DPS", "Life"]]
 	for t in tabla:
 		var d := t as Dictionary
 		lineas.append("%-19s %3d %3d %7.1f%% %7.2f %7.2f %6.1f %6.1f" % [
@@ -500,18 +500,18 @@ func _mostrar_tabla(filas: Array) -> void:
 	for r in filas:
 		if str((r as Dictionary).get("ganador", "")) == "agente":
 			victorias += 1
-	_escribir("[color=#8f9]%d victorias de %d episodios (%.1f%%)[/color]"
+	_escribir("[color=#8f9]%d wins out of %d episodes (%.1f%%)[/color]"
 			% [victorias, filas.size(), 100.0 * float(victorias) / float(filas.size())])
 
 	var rec := MetricsRecorder.new()
 	for t in tabla:
 		rec.add(t)
 	if rec.save_csv(RUTA_EVALUACION):
-		_escribir("Tabla guardada en %s" % ProjectSettings.globalize_path(RUTA_EVALUACION))
+		_escribir("Table saved to %s" % ProjectSettings.globalize_path(RUTA_EVALUACION))
 
 
 # =============================================================================
-# Pool, ventana y estado
+# Pool, window and state
 # =============================================================================
 
 func _abrir_pool() -> void:
@@ -526,8 +526,8 @@ func _abrir_pool() -> void:
 
 
 func _cerrar_pool() -> void:
-	# Las texturas se sueltan ANTES de liberar el pool: son ViewportTexture del
-	# SubViewport que esta a punto de desaparecer.
+	# The textures are released BEFORE freeing the pool: they are ViewportTextures of the
+	# SubViewport that is about to disappear.
 	for v in [_vista, _vista_grande]:
 		if v != null and is_instance_valid(v):
 			(v as ArenaView).soltar()
@@ -539,12 +539,12 @@ func _cerrar_pool() -> void:
 	_restaurar_velocidad()
 
 
-## Acelera subiendo la FRECUENCIA de fisica, no Engine.time_scale.
+## Speeds up by raising the physics FREQUENCY, not Engine.time_scale.
 ##
-## Misma decision que el benchmark y por el mismo motivo medido: time_scale=40 da
-## una aceleracion real de x1.2 porque escala el delta pero no hace que el motor
-## ejecute mas pasos. Es seguro porque la simulacion avanza con SIM_DT fijo, y
-## por eso tambien se puede mover en mitad de una corrida.
+## Same decision as the benchmark and for the same measured reason: time_scale=40 gives
+## a real speed-up of x1.2 because it scales the delta but does not make the engine
+## run more steps. It is safe because the simulation advances with a fixed SIM_DT, and
+## that is also why it can be changed in the middle of a run.
 func _acelerar(velocidad: int) -> void:
 	Audio.enabled = false
 	Engine.physics_ticks_per_second = GameConfig.TICKS_PER_SECOND * maxi(1, velocidad)
@@ -557,15 +557,15 @@ func _restaurar_velocidad() -> void:
 	Audio.enabled = true
 
 
-## Abre la vista como ventana independiente del sistema operativo: se agranda,
-## se lleva a otro monitor y se sigue el combate mientras se tocan los pesos en
-## la ventana principal.
+## Opens the view as a separate operating-system window: it can be enlarged,
+## moved to another monitor, and the fight followed while the weights are changed in
+## the main window.
 func _alternar_ventana() -> void:
 	if _ventana != null and is_instance_valid(_ventana):
 		_cerrar_ventana()
 		return
 	_ventana = Window.new()
-	_ventana.title = "Smart Top Down - arena de entrenamiento"
+	_ventana.title = "Smart Top Down - training arena"
 	_ventana.size = Vector2i(1100, 760)
 	_ventana.min_size = Vector2i(420, 320)
 	_ventana.close_requested.connect(_cerrar_ventana)
@@ -576,9 +576,9 @@ func _alternar_ventana() -> void:
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ventana.add_child(fondo)
 
-	# La ventana no es solo la imagen: lleva sus propias metricas debajo para
-	# poder llevarla a otro monitor y seguir la corrida entera desde ahi, sin
-	# tener que mirar a la ventana principal para saber por que generacion va.
+	# The window is not just the image: it carries its own metrics underneath so
+	# it can be moved to another monitor and the whole run followed from there, without
+	# having to look at the main window to know which generation it is on.
 	var caja := MarginContainer.new()
 	caja.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for lado in ["left", "right", "top", "bottom"]:
@@ -600,7 +600,7 @@ func _alternar_ventana() -> void:
 	col.add_child(_metricas_ventana)
 
 	_ventana.show()
-	_b_ventana.text = "Cerrar ventana"
+	_b_ventana.text = "Close window"
 
 
 func _cerrar_ventana() -> void:
@@ -612,7 +612,7 @@ func _cerrar_ventana() -> void:
 		_ventana.queue_free()
 	_ventana = null
 	if _b_ventana != null:
-		_b_ventana.text = "Ventana aparte"
+		_b_ventana.text = "Separate window"
 
 
 func _hay_agente() -> bool:
@@ -627,8 +627,8 @@ func _actualizar_botones() -> void:
 	_b_evaluar.disabled = _ocupado or not hay
 	_b_volver.disabled = _ocupado
 	_b_jugar.disabled = _ocupado or not hay
-	_b_jugar.text = "Jugar contra este agente" if hay \
-			else "Jugar contra este agente (entrena primero)"
+	_b_jugar.text = "Play against this agent" if hay \
+			else "Play against this agent (train first)"
 
 
 func _actualizar_coste() -> void:
@@ -636,13 +636,13 @@ func _actualizar_coste() -> void:
 		return
 	var e := cfg.estimacion()
 	if int(e["episodios"]) <= 0:
-		_label_coste.text = "Marca al menos una etapa del curriculum."
+		_label_coste.text = "Select at least one curriculum stage."
 		return
 	var v := cfg.velocidad()
-	_label_coste.text = "%d episodios = %d etapas x %d gen x %d individuos x %d.  Cota alta ~%.0f min.  A x%d, 1 s real = %d s de juego%s" \
+	_label_coste.text = "%d episodes = %d stages x %d gen x %d individuals x %d.  Upper bound ~%.0f min.  At x%d, 1 real s = %d s of game time%s" \
 			% [int(e["episodios"]), int(e["etapas"]), int(e["generaciones"]),
 			int(e["poblacion"]), int(e["episodios_ind"]), ceil(float(e["minutos"])),
-			v, v, "  (baja a x2-x4 para seguir el combate)" if v > 6 else ""]
+			v, v, "  (drop to x2-x4 to follow the fight)" if v > 6 else ""]
 
 
 func _escribir(linea: String) -> void:
@@ -654,8 +654,8 @@ func _jugar() -> void:
 	get_tree().change_scene_to_file("res://game/level_01.tscn")
 
 
-## Guarda el genoma CON las heuristicas y los parametros que lo produjeron. Un
-## vector de pesos suelto no dice nada seis semanas despues.
+## Saves the genome WITH the heuristics and parameters that produced it. A
+## bare weight vector says nothing six weeks later.
 func _guardar_genoma(mejor: Genome, curriculum: Array, curva: Array) -> bool:
 	var etapas: Array = []
 	for e in curriculum:
@@ -667,9 +667,9 @@ func _guardar_genoma(mejor: Genome, curriculum: Array, curva: Array) -> bool:
 		"genoma": mejor.to_dict(),
 		"pesos_fitness": cfg.pesos.to_dict(),
 		"config_ga": cfg.ga.to_dict(),
-		# Las capas van aparte porque GAConfig.to_dict() solo guarda la topologia
-		# como texto para el CSV. Sin ellas, un agente entrenado con otra red se
-		# cargaria con un numero de pesos distinto al que espera la partida.
+		# The layers go separately because GAConfig.to_dict() only stores the topology
+		# as text for the CSV. Without them, an agent trained with another network would
+		# load with a number of weights different from what the match expects.
 		"capas_ocultas": cfg.ga.hidden_layers,
 		"etapas": etapas,
 		"semilla": cfg.semilla(),
@@ -685,35 +685,35 @@ func _guardar_genoma(mejor: Genome, curriculum: Array, curva: Array) -> bool:
 
 
 # =============================================================================
-# Paneles dibujados
+# Drawn panels
 # =============================================================================
 
-## Rejilla de tarjetas con las metricas de la corrida. Todo lo que muestra sale
-## de TrainingMetrics, que solo acumula episodios que ocurrieron de verdad.
+## Grid of cards with the run's metrics. Everything it shows comes
+## from TrainingMetrics, which only accumulates episodes that really happened.
 class PanelMetricas extends Control:
 	var m: TrainingMetrics
 
 	func _draw() -> void:
 		UI.caja_dibujada(self, Rect2(Vector2.ZERO, size), UI.PANEL, UI.BORDE)
-		UI.texto_dibujado(self, Vector2(10, 15), "METRICAS DE LA CORRIDA",
+		UI.texto_dibujado(self, Vector2(10, 15), "RUN METRICS",
 				UI.T_PEQUENO, UI.ACENTO)
 		if m == null:
 			return
 
 		var tarjetas := [
-			["Etapa", "%d/%d" % [m.etapa_indice + 1, maxi(1, m.etapas_totales)], UI.TEXTO],
-			["Generacion", "%d/%d" % [m.generacion + 1, maxi(1, m.generaciones_por_etapa)], UI.TEXTO],
-			["Episodios", str(m.episodios_totales), UI.TEXTO],
-			["Pasos simulados", _corto(m.ticks_totales), UI.TEXTO],
-			["Fitness mejor", "%.2f" % m.mejor_actual, UI.EXITO],
-			["Fitness medio", "%.2f" % m.medio_actual, UI.ACENTO],
-			["Mejor historico", ("-" if m.mejor_historico == -INF
+			["Stage", "%d/%d" % [m.etapa_indice + 1, maxi(1, m.etapas_totales)], UI.TEXTO],
+			["Generation", "%d/%d" % [m.generacion + 1, maxi(1, m.generaciones_por_etapa)], UI.TEXTO],
+			["Episodes", str(m.episodios_totales), UI.TEXTO],
+			["Simulated steps", _corto(m.ticks_totales), UI.TEXTO],
+			["Best fitness", "%.2f" % m.mejor_actual, UI.EXITO],
+			["Mean fitness", "%.2f" % m.medio_actual, UI.ACENTO],
+			["All-time best", ("-" if m.mejor_historico == -INF
 					else "%.2f" % m.mejor_historico), UI.EXITO],
-			["Tasa de exito", "%.0f%%" % (m.tasa_victoria * 100.0), UI.VIOLETA],
-			["Bajas del agente", str(m.kills_totales), UI.TEXTO],
-			["Tiempo", UI.reloj(m.segundos()), UI.TEXTO],
-			["Episodios/s", "%.1f" % m.episodios_por_segundo(), UI.TENUE],
-			["Estado", m.nombre_estado(), m.color_estado()],
+			["Success rate", "%.0f%%" % (m.tasa_victoria * 100.0), UI.VIOLETA],
+			["Agent kills", str(m.kills_totales), UI.TEXTO],
+			["Time", UI.reloj(m.segundos()), UI.TEXTO],
+			["Episodes/s", "%.1f" % m.episodios_por_segundo(), UI.TENUE],
+			["Status", m.nombre_estado(), m.color_estado()],
 		]
 
 		var cols := 2
@@ -732,7 +732,7 @@ class PanelMetricas extends Control:
 
 		if m.mejor_historico != -INF:
 			UI.texto_dibujado(self, Vector2(size.x - 10, size.y - 6),
-					"mejor en: " + m.mejor_historico_en, UI.T_MICRO, UI.APAGADO,
+					"best at: " + m.mejor_historico_en, UI.T_MICRO, UI.APAGADO,
 					HORIZONTAL_ALIGNMENT_RIGHT)
 
 	func _corto(n: int) -> String:
@@ -743,19 +743,19 @@ class PanelMetricas extends Control:
 		return str(n)
 
 
-## En que gasta sus decisiones el agente. Es la lectura cualitativa: un agente
-## con buen fitness que pasa el 90% del tiempo huyendo no aprendio a pelear,
-## aprendio a sobrevivir, y eso solo se ve aqui.
+## What the agent spends its decisions on. It is the qualitative reading: an agent
+## with good fitness that spends 90% of the time fleeing did not learn to fight,
+## it learned to survive, and that only shows here.
 class PanelAcciones extends Control:
 	var m: TrainingMetrics
 
 	func _draw() -> void:
 		UI.caja_dibujada(self, Rect2(Vector2.ZERO, size), UI.PANEL, UI.BORDE)
-		UI.texto_dibujado(self, Vector2(10, 15), "EN QUE DECIDE EL AGENTE",
+		UI.texto_dibujado(self, Vector2(10, 15), "WHAT THE AGENT DECIDES",
 				UI.T_PEQUENO, UI.ACENTO)
 		if m == null or m.acciones.is_empty():
 			UI.texto_dibujado(self, Vector2(size.x * 0.5, size.y * 0.55),
-					"sin datos todavia", UI.T_PEQUENO, UI.APAGADO,
+					"no data yet", UI.T_PEQUENO, UI.APAGADO,
 					HORIZONTAL_ALIGNMENT_CENTER)
 			return
 		var y := 26.0

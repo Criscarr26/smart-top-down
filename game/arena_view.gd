@@ -1,28 +1,28 @@
 class_name ArenaView
 extends Control
-## Muestra la arena que se esta simulando, con su rotulo y su leyenda.
+## Shows the arena being simulated, with its caption and legend.
 ##
-## La imagen es la textura del SubViewport del SimPool, asi que el mismo render
-## alimenta el panel del laboratorio y la ventana aparte sin costar un segundo
-## dibujado. Los sensores y las decisiones del agente los pinta AgentOverlay,
-## que vive DENTRO del viewport porque va en coordenadas de mundo.
+## The image is the SimPool's SubViewport texture, so the same render
+## feeds the lab panel and the separate window without costing a second
+## draw. The agent's sensors and decisions are painted by AgentOverlay,
+## which lives INSIDE the viewport because it works in world coordinates.
 ##
-## ESTRUCTURA, Y POR QUE ES ASI:
-##   hijo 1  TextureRect con la imagen de la arena
-##   hijo 2  Overlay, un Control que dibuja el rotulo y la leyenda encima
+## STRUCTURE, AND WHY IT IS THIS WAY:
+##   child 1  TextureRect with the arena image
+##   child 2  Overlay, a Control that draws the caption and the legend on top
 ##
-## La primera version tenia un solo hijo (el TextureRect) con `z_index = -1`,
-## para que el _draw de este Control quedara por encima -- un Control dibuja lo
-## suyo antes que sus hijos. Parecia funcionar y no funcionaba: z_index no es
-## relativo al padre sino al canvas entero, asi que el -1 mandaba la imagen
-## DETRAS del ColorRect de fondo de la pantalla y la arena salia en negro. El
-## rotulo si se veia, que es lo que disimulaba el fallo.
+## The first version had a single child (the TextureRect) with `z_index = -1`,
+## so that this Control's _draw would end up on top -- a Control draws its own
+## content before its children. It seemed to work and did not: z_index is not
+## relative to the parent but to the whole canvas, so the -1 sent the image
+## BEHIND the screen's background ColorRect and the arena came out black. The
+## caption was visible, which is what hid the bug.
 ##
-## Con dos hijos en orden el resultado es el mismo sin tocar z_index: los hijos
-## se dibujan en orden de arbol, asi que el segundo queda encima del primero.
+## With two children in order the result is the same without touching z_index: children
+## are drawn in tree order, so the second one ends up above the first.
 
 const LEYENDA := [
-	[UI.COLOR_AGENTE, "Agente"],
+	[UI.COLOR_AGENTE, "Agent"],
 	[UI.COLOR_A, "A"],
 	[UI.COLOR_B, "B"],
 	[UI.COLOR_C, "C"],
@@ -31,7 +31,7 @@ const LEYENDA := [
 ]
 
 var pool: SimPool
-## Texto extra que el laboratorio pone en la esquina (etapa, generacion...).
+## Extra text the lab puts in the corner (stage, generation...).
 var subtitulo: String = ""
 
 var _tex: TextureRect
@@ -66,15 +66,15 @@ func tiene_imagen() -> bool:
 
 
 func _process(_delta: float) -> void:
-	# La textura no existe hasta que el pool crea sus ranuras, y eso ocurre
-	# dentro del primer lote. Por eso se engancha aqui y no al construir.
+	# The texture does not exist until the pool creates its slots, and that happens
+	# inside the first batch. That is why it is hooked here and not at construction.
 	if pool != null and is_instance_valid(pool) and _tex != null and _tex.texture == null:
 		_tex.texture = pool.showcase_texture()
 	if _overlay != null:
 		_overlay.queue_redraw()
 
 
-## Rotulo y leyenda. Va en un hijo aparte para quedar POR ENCIMA de la imagen.
+## Caption and legend. It goes in a separate child to stay ABOVE the image.
 class Overlay extends Control:
 	var vista: ArenaView
 
@@ -84,14 +84,14 @@ class Overlay extends Control:
 		if not vista.tiene_imagen():
 			UI.caja_dibujada(self, Rect2(Vector2.ZERO, size), UI.PANEL, UI.BORDE)
 			UI.texto_dibujado(self, Vector2(size.x * 0.5, size.y * 0.5),
-					"la arena aparece aqui al empezar", UI.T_CUERPO, UI.APAGADO,
+					"the arena appears here when it starts", UI.T_CUERPO, UI.APAGADO,
 					HORIZONTAL_ALIGNMENT_CENTER)
 			return
 
 		var arena: Arena = null
 		if vista.pool != null and is_instance_valid(vista.pool):
 			arena = vista.pool.showcase_arena
-		var rotulo := "esperando episodio..."
+		var rotulo := "waiting for an episode..."
 		if arena != null and is_instance_valid(arena) and arena.spec != null:
 			rotulo = "%s    %s    tick %d" % [arena.spec.scenario_id,
 					arena.spec.level_name, arena.tick]

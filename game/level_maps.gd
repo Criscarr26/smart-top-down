@@ -1,11 +1,11 @@
 class_name LevelMaps
 extends RefCounted
-## Los tres niveles base mas un nivel de validacion.
+## The three base levels plus a validation level.
 ##
-## Todas las filas deben medir exactamente lo mismo; LevelData valida y avisa.
+## All rows must be exactly the same length; LevelData validates and warns.
 
-## Nivel 1 - Arena abierta con pilares. Sirve para ver persecucion, melee y
-## ataque a distancia sin que el pathfinding sea el protagonista.
+## Level 1 - Open arena with pillars. It shows chasing, melee and
+## ranged attacks without pathfinding taking center stage.
 const LEVEL_01 := [
 	"################################",
 	"#..............................#",
@@ -27,8 +27,8 @@ const LEVEL_01 := [
 	"################################",
 ]
 
-## Nivel 2 - Habitaciones y pasillos. Aqui el A* importa: sin ruta valida los
-## enemigos no llegan al jugador.
+## Level 2 - Rooms and corridors. Here A* matters: without a valid path the
+## enemies do not reach the player.
 const LEVEL_02 := [
 	"################################",
 	"#........#..........#..........#",
@@ -50,8 +50,8 @@ const LEVEL_02 := [
 	"################################",
 ]
 
-## Nivel 3 - Corredores estrechos y puas. Castiga al agente que se mueve en
-## linea recta ignorando la ruta.
+## Level 3 - Narrow corridors and spikes. It punishes the agent that moves in a
+## straight line ignoring the path.
 const LEVEL_03 := [
 	"################################",
 	"#....#....................#....#",
@@ -73,9 +73,9 @@ const LEVEL_03 := [
 	"################################",
 ]
 
-## Nivel 4 - NO se usa en entrenamiento. Reservado para el paso de validacion
-## que pide generalizacion: medir el desempeno en un nivel nunca visto.
-## Mantenerlo fuera del curriculum es lo que hace valida esa medida.
+## Level 4 - NOT used in training. Reserved for the validation step
+## that asks for generalization: measuring performance on a never-seen level.
+## Keeping it out of the curriculum is what makes that measure valid.
 const LEVEL_VALIDATION := [
 	"################################",
 	"#..............................#",
@@ -104,10 +104,10 @@ static func by_name(map_name: String) -> LevelData:
 		"level_02": return LevelData.from_ascii("level_02", LEVEL_02)
 		"level_03": return LevelData.from_ascii("level_03", LEVEL_03)
 		"validation": return LevelData.from_ascii("validation", LEVEL_VALIDATION)
-	push_error("LevelMaps: nivel desconocido '%s'" % map_name)
+	push_error("LevelMaps: unknown level '%s'" % map_name)
 	return LevelData.from_ascii("level_01", LEVEL_01)
 
 
-## Niveles permitidos durante el entrenamiento (excluye el de validacion).
+## Levels allowed during training (excludes the validation one).
 static func training_levels() -> Array:
 	return ["level_01", "level_02", "level_03"]

@@ -1,15 +1,15 @@
 class_name Thresholding
 extends RefCounted
-## Convierte la salida cruda de la red en UNA accion.
+## Turns the network's raw output into ONE action.
 ##
-## Es la variable (viii) del benchmark cuantitativo: "tecnica de
-## thresholding de la red neuronal para activar las acciones". Estan
-## implementadas tres para poder compararlas, no una sola.
+## It is variable (viii) of the quantitative benchmark: "neural network
+## thresholding technique to trigger the actions". Three are
+## implemented so they can be compared, not just one.
 
 enum Mode {
-	SOFTMAX_ARGMAX,   ## determinista: la accion de mayor probabilidad
-	FIXED_THRESHOLD,  ## solo activa si supera un umbral; si no, no hace nada
-	STOCHASTIC,       ## muestrea de la distribucion softmax
+	SOFTMAX_ARGMAX,   ## deterministic: the action with the highest probability
+	FIXED_THRESHOLD,  ## only fires if it passes a threshold; otherwise does nothing
+	STOCHASTIC,       ## samples from the softmax distribution
 }
 
 const MODE_NAMES := {
@@ -18,7 +18,7 @@ const MODE_NAMES := {
 	Mode.STOCHASTIC: "muestreo_softmax",
 }
 
-## Accion devuelta cuando ninguna neurona supera el umbral en FIXED_THRESHOLD.
+## Action returned when no neuron passes the threshold in FIXED_THRESHOLD.
 const NO_ACTION := -1
 
 
@@ -33,9 +33,9 @@ static func mode_from_name(text: String) -> int:
 	return Mode.SOFTMAX_ARGMAX
 
 
-## Softmax numericamente estable (resta el maximo antes de exponenciar; sin eso,
-## salidas de magnitud alta desbordan exp() y devuelven NaN, que en un GA se
-## propaga silenciosamente y envenena la poblacion entera).
+## Numerically stable softmax (subtracts the maximum before exponentiating; without that,
+## high-magnitude outputs overflow exp() and return NaN, which in a GA
+## propagates silently and poisons the whole population).
 static func softmax(values: PackedFloat32Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(values.size())
@@ -56,7 +56,7 @@ static func softmax(values: PackedFloat32Array) -> PackedFloat32Array:
 	return out
 
 
-## Aplica la tecnica indicada. `threshold` solo se usa en FIXED_THRESHOLD.
+## Applies the given technique. `threshold` is only used in FIXED_THRESHOLD.
 static func select(values: PackedFloat32Array, mode: int, threshold: float = 0.25,
 		rng: RandomNumberGenerator = null) -> int:
 	if values.is_empty():
@@ -78,19 +78,19 @@ static func _argmax(values: PackedFloat32Array) -> int:
 	return best
 
 
-## Umbral fijo sobre la probabilidad softmax: la accion mas fuerte solo se
-## dispara si la red esta razonablemente segura. Si ninguna llega, el agente se
-## queda quieto ese ciclo. Produce agentes mas cautos que argmax puro, que
-## siempre elige algo aunque las seis salidas esten empatadas.
+## Fixed threshold on the softmax probability: the strongest action only
+## fires if the network is reasonably sure. If none makes it, the agent
+## stays still that cycle. It produces more cautious agents than pure argmax, which
+## always picks something even if all six outputs are tied.
 static func _fixed_threshold(values: PackedFloat32Array, threshold: float) -> int:
 	var probs := softmax(values)
 	var best := _argmax(probs)
 	return best if probs[best] >= threshold else NO_ACTION
 
 
-## Muestreo de la distribucion softmax. Introduce exploracion en el
-## comportamiento; usa el generador de la arena para no romper la
-## reproducibilidad cuando se corren episodios en paralelo.
+## Sampling from the softmax distribution. It introduces exploration into the
+## behavior; it uses the arena's generator so as not to break
+## reproducibility when episodes run in parallel.
 static func _stochastic(values: PackedFloat32Array, rng: RandomNumberGenerator) -> int:
 	var probs := softmax(values)
 	var r: float = rng.randf() if rng != null else Rng.randf()

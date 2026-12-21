@@ -1,42 +1,42 @@
 extends Node2D
-## Partida jugable. Monta un Arena en modo interactivo con el jugador humano
-## contra los tres tipos de enemigo FSM y el agente entrenado.
+## Playable match. Sets up an Arena in interactive mode with the human player
+## against the three FSM enemy types and the trained agent.
 ##
-## Usa EXACTAMENTE el mismo Arena que el benchmark; la unica diferencia es
-## `interactive = true` (que enciende el dibujado) y que el bando "jugador" lo
-## ocupa una persona en vez del bot.
+## It uses EXACTLY the same Arena as the benchmark; the only difference is
+## `interactive = true` (which turns on drawing) and that the "player" side is
+## taken by a person instead of the bot.
 ##
-## Todo lo que hay en este archivo -- HUD, minimapa, sacudida de camara, numeros
-## de dano, pausa y pantalla de resultados -- es presentacion construida ENCIMA
-## del Arena, no dentro. El barrido no instancia este nodo, asi que nada de esto
-## puede alterar una sola fila del Excel.
+## Everything in this file -- HUD, minimap, camera shake, damage numbers,
+## pause and results screen -- is presentation built ON TOP OF
+## the Arena, not inside it. The sweep does not instance this node, so none of this
+## can change a single row of the Excel file.
 
-## Cambiar en el inspector para jugar los niveles 2 y 3, o el de validacion.
+## Change it in the inspector to play levels 2 and 3, or the validation one.
 @export_enum("level_01", "level_02", "level_03", "validation")
 var level_name: String = "level_01"
 
-## Modo por oleadas: los enemigos llegan en tandas que crecen, con puntuacion,
-## cadena de bajas y record. Es el modo por defecto. En false se juega el mapa
-## como un escenario cerrado, que es como estaba antes y sigue sirviendo para
-## probar una composicion concreta.
+## Wave mode: enemies arrive in growing batches, with score, kill
+## streak and high score. It is the default mode. With false the map is played
+## as a closed scenario, which is how it was before and is still useful for
+## trying a specific composition.
 @export var modo_oleadas: bool = true
 
 @export var enemies_type_a: int = 2
 @export var enemies_type_b: int = 1
 @export var enemies_type_c: int = 1
 @export var enemies_type_d: int = 0
-## Agentes entrenados que acompanan a los enemigos. Cargan el genoma de
-## `res://results/genomas/` si existe; si no, salen con pesos aleatorios.
+## Trained agents that go along with the enemies. They load the genome from
+## `res://results/genomas/` if it exists; if not, they start with random weights.
 @export var trained_agents: int = 1
 
-## El agente que entrena el jugador desde el menu manda sobre el que trae el
-## proyecto: si no, entrenar uno mejor no cambiaria nada de lo que se juega.
+## The agent the player trains from the menu overrides the one the
+## project ships: otherwise training a better one would change nothing that is played.
 const GENOME_USER := "user://genoma_entrenado.json"
 const GENOME_BUNDLED := "res://results/genoma_base_base.json"
 
-## Alias locales de la paleta de UI. No son colores nuevos: existen solo para
-## que el codigo de abajo se lea, y cambiar la paleta sigue siendo tocar un
-## unico archivo.
+## Local aliases for the UI palette. They are not new colors: they exist only so
+## the code below reads well, and changing the palette is still a matter of touching a
+## single file.
 const TEXTO := UI.TEXTO
 const TENUE := UI.TENUE
 const ACENTO := UI.ACENTO
@@ -44,16 +44,16 @@ const VERDE := UI.EXITO
 const ROJO := UI.PELIGRO
 
 var arena: Arena
-## Configuracion con la que se entreno el genoma cargado. Importa: la topologia
-## decide cuantos pesos tiene la red, y el thresholding decide como el agente
-## convierte la salida en accion. Jugar con otra distinta seria jugar contra un
-## agente que no es el que se entreno.
+## Configuration the loaded genome was trained with. It matters: the topology
+## decides how many weights the network has, and the thresholding decides how the agent
+## turns the output into an action. Playing with a different one would be playing against an
+## agent that is not the one that was trained.
 var _agent_config: GAConfig = ExperimentMatrix.baseline()
 
 var puntuacion := ScoreSystem.new()
 var oleadas: WaveDirector
 var perfil := PlayerProfile.cargar()
-## Anuncios en curso: [{texto, color, ticks}]. Los dibuja el HUD.
+## Announcements in progress: [{texto, color, ticks}]. The HUD draws them.
 var avisos: Array = []
 
 var _efectos: Effects
@@ -62,13 +62,13 @@ var _hud: Hud
 var _pausa: Control
 var _resultado: Control
 var _fade: ColorRect
-## Intensidad de la sacudida de camara, en pixeles. Decae sola.
+## Camera shake intensity, in pixels. It decays on its own.
 var _sacudida: float = 0.0
 var _terminado: bool = false
 
 
 func _ready() -> void:
-	# La pausa y el fundido tienen que responder con el arbol pausado.
+	# The pause and the fade have to respond while the tree is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = false
 	Audio.enabled = true
@@ -79,38 +79,38 @@ func _ready() -> void:
 	_conectar_actores()
 	_build_progresion()
 	if not AssetLibrary.has_art():
-		print("[Level] No hay arte generado. Corre:")
+		print("[Level] No generated art. Run:")
 		print("        python tools/generate_sprites.py")
 		print("        python tools/generate_sfx.py")
 
 
-## Rompe los ciclos de referencia de la arena al salir del nivel.
+## Breaks the arena's reference cycles when leaving the level.
 ##
-## GDScript no recoge ciclos, y un Enemy apunta a su StateMachine, que apunta a
-## cada EnemyState, que apunta de vuelta al Enemy. En el barrido esto hacia
-## crecer la memoria sin techo; aqui el efecto es mas lento pero identico:
-## reiniciar el nivel con R veinte veces deja veinte arenas enteras en memoria.
+## GDScript does not collect cycles, and an Enemy points to its StateMachine, which points to
+## each EnemyState, which points back to the Enemy. In the sweep this made
+## memory grow without limit; here the effect is slower but identical:
+## restarting the level with R twenty times leaves twenty whole arenas in memory.
 func _exit_tree() -> void:
 	if arena != null and is_instance_valid(arena):
 		arena.dispose()
 
 
 func _build_arena() -> void:
-	var spec := ArenaSpec.create("jugable", "Partida jugable")
+	var spec := ArenaSpec.create("jugable", "Playable match")
 	spec.level_name = level_name
 	spec.opponent_kind = ArenaSpec.Opponent.HUMAN
 	spec.agent_count = trained_agents
-	# El genoma primero: al leerlo se resuelve tambien con que configuracion se
-	# entreno, y esa es la que tiene que llevar el spec.
+	# The genome first: reading it also tells which configuration it was
+	# trained with, and that is the one the spec has to carry.
 	spec.agent_genome = _load_genome()
 	spec.ga_config = _agent_config
-	# En la partida jugable TODOS los enemigos van contra el jugador: el agente
-	# entrenado es un enemigo mas, no el rival de los enemigos FSM.
+	# In the playable match ALL enemies go after the player: the trained
+	# agent is one more enemy, not the FSM enemies' rival.
 	spec.fsm_opposes_agent = false
 	if modo_oleadas:
-		# En oleadas la arena arranca vacia: los enemigos los trae el director.
-		# Y no puede terminar por "bando enemigo eliminado", porque entre oleada
-		# y oleada ese bando esta legitimamente vacio.
+		# In wave mode the arena starts empty: the director brings the enemies.
+		# And it cannot end on "enemy side eliminated", because between one wave
+		# and the next that side is legitimately empty.
 		spec.finish_on_side_wipe = false
 	else:
 		if enemies_type_a > 0:
@@ -122,7 +122,7 @@ func _build_arena() -> void:
 		if enemies_type_d > 0:
 			spec.with_enemies("D", enemies_type_d)
 	spec.seed = int(Time.get_unix_time_from_system())
-	spec.max_ticks = 999_999   # sin limite de tiempo cuando juega una persona
+	spec.max_ticks = 999_999   # no time limit when a person is playing
 
 	arena = Arena.new()
 	add_child(arena)
@@ -130,9 +130,9 @@ func _build_arena() -> void:
 	arena.setup(spec, true)
 
 
-## Engancha cada actor a los efectos. Se llama despues de setup() y otra vez tras
-## cada oleada, porque los enemigos nuevos nacen a mitad de partida. Es
-## idempotente: reconectar una senal ya conectada seria un error en Godot.
+## Hooks each actor to the effects. Called after setup() and again after
+## each wave, because new enemies spawn mid-match. It is
+## idempotent: reconnecting an already connected signal would be an error in Godot.
 func _conectar_actores() -> void:
 	for a in arena.actors:
 		var actor := a as Actor
@@ -154,8 +154,8 @@ func _on_damaged(actor: Actor, applied: float, blocked: float) -> void:
 				ROJO if es_jugador else Color(1.0, 0.85, 0.35))
 		_efectos.impacto(actor.global_position, 8,
 				Color(0.95, 0.35, 0.35) if es_jugador else Color(0.95, 0.75, 0.35))
-	# Solo sacude cuando le pegan al jugador. Sacudir con cada golpe del mapa
-	# convierte una refriega en un terremoto ilegible.
+	# Only shakes when the player gets hit. Shaking on every hit on the map
+	# turns a skirmish into an unreadable earthquake.
 	if es_jugador and applied >= 1.0:
 		_sacudida = minf(11.0, _sacudida + 2.0 + applied * 0.18)
 		puntuacion.registrar_dano(applied)
@@ -166,8 +166,8 @@ func _on_died(actor: Actor, killer: Actor) -> void:
 		_efectos.muerte(actor.global_position, actor.body_color)
 	_sacudida = minf(13.0, _sacudida + (9.0 if actor is Player else 4.0))
 
-	# Solo puntuan las bajas del jugador: las de las puas o el fuego amigo no
-	# son merito suyo, y contarlas convertiria "esperar" en una estrategia.
+	# Only the player's kills score: those from spikes or friendly fire are not
+	# their doing, and counting them would turn "waiting" into a strategy.
 	if killer is Player and actor.team == Actor.Team.ENEMY:
 		var tipo := "AGENT" if actor is AgentEnemy else ""
 		if actor is Enemy:
@@ -179,7 +179,7 @@ func _on_died(actor: Actor, killer: Actor) -> void:
 
 
 # =============================================================================
-# Progresion: puntuacion, oleadas y record
+# Progression: score, waves and high score
 # =============================================================================
 
 func _build_progresion() -> void:
@@ -188,10 +188,10 @@ func _build_progresion() -> void:
 		return
 	oleadas = WaveDirector.new(arena)
 	oleadas.oleada_empezo.connect(func(numero: int, comp: Dictionary) -> void:
-			# Los enemigos de la oleada acaban de nacer: hay que engancharlos a
-			# los efectos y a la puntuacion como a los demas.
+			# The wave's enemies have just spawned: they have to be hooked to
+			# the effects and the score like the rest.
 			_conectar_actores()
-			_anunciar("OLEADA %d    %s" % [numero, WaveDirector.describir(comp)], UI.ACENTO)
+			_anunciar("WAVE %d    %s" % [numero, WaveDirector.describir(comp)], UI.ACENTO)
 			Audio.play("alert", Vector2.ZERO))
 	oleadas.oleada_limpiada.connect(_al_limpiar_oleada)
 	oleadas.empezar()
@@ -203,14 +203,14 @@ func _al_limpiar_oleada(numero: int) -> void:
 	if p != null and p.melee_swings > 0:
 		precision = float(p.melee_hits) / float(p.melee_swings)
 	puntuacion.cerrar_oleada(precision)
-	_anunciar("OLEADA %d SUPERADA" % numero, UI.EXITO)
-	# Un respiro real: recupera algo de escudo entre oleadas. Sin esto, una mala
-	# racha en la oleada 3 condena la partida entera sin que se pueda remontar.
+	_anunciar("WAVE %d CLEARED" % numero, UI.EXITO)
+	# A real breather: restores some shield between waves. Without this, a bad
+	# run in wave 3 dooms the whole match with no way to come back.
 	if p != null and p.alive:
 		p.shield = minf(p.max_shield, p.shield + 35.0)
 
 
-## Cola de anuncios del HUD. Se muestran de uno en uno para que no se pisen.
+## HUD announcement queue. Shown one at a time so they do not overlap.
 func _anunciar(texto: String, color: Color) -> void:
 	avisos.append({"texto": texto, "color": color, "ticks": 150})
 	while avisos.size() > 4:
@@ -222,22 +222,22 @@ func _build_efectos() -> void:
 	add_child(_efectos)
 
 
-## Carga el agente a usar: primero el que haya entrenado el jugador desde el
-## menu, y si no hay, el que dejo el barrido del benchmark.
+## Loads the agent to use: first the one the player trained from the
+## menu, and if there is none, the one the benchmark sweep left.
 func _load_genome() -> Genome:
 	var propio := _read_genome(GENOME_USER)
 	if propio != null:
 		return propio
 	var incluido := _read_genome(GENOME_BUNDLED)
 	if incluido == null:
-		print("[Level] Sin genoma entrenado. El agente saldra con pesos aleatorios.")
-		print("        Entrenalo desde el menu principal, o corre el benchmark.")
+		print("[Level] No trained genome. The agent will start with random weights.")
+		print("        Train it from the main menu, or run the benchmark.")
 	return incluido
 
 
-## Acepta las dos formas de archivo: el JSON suelto que escribe el benchmark
-## ({params, fitness, stats}) y el envoltorio de la pantalla de entrenamiento,
-## que ademas guarda con que configuracion se entreno.
+## Accepts both file shapes: the plain JSON the benchmark writes
+## ({params, fitness, stats}) and the training screen's wrapper,
+## which also stores the configuration it was trained with.
 func _read_genome(path: String) -> Genome:
 	if not FileAccess.file_exists(path):
 		return null
@@ -247,14 +247,14 @@ func _read_genome(path: String) -> Genome:
 	var parsed = JSON.parse_string(f.get_as_text())
 	f.close()
 	if not (parsed is Dictionary):
-		push_warning("[Level] Genoma ilegible en %s" % path)
+		push_warning("[Level] Unreadable genome in %s" % path)
 		return null
 
 	var d: Dictionary = parsed
 	var crudo: Dictionary = d
-	# La configuracion se arma en una variable local y solo se adopta si el
-	# genoma resulta valido: si se escribiera en _agent_config aqui, un archivo
-	# incompatible dejaria su topologia puesta y romperia tambien el respaldo.
+	# The configuration is built in a local variable and only adopted if the
+	# genome turns out valid: if it were written to _agent_config here, an
+	# incompatible file would leave its topology set and also break the fallback.
 	var config := ExperimentMatrix.baseline()
 	if d.get("genoma") is Dictionary:
 		crudo = d["genoma"]
@@ -265,19 +265,19 @@ func _read_genome(path: String) -> Genome:
 			config = GAConfig.from_dict(bruto)
 
 	var genome := Genome.from_dict(crudo)
-	# Un genoma de otra topologia tiene otro numero de pesos, y Arena lo
-	# descartaria en silencio poniendo pesos aleatorios: el agente pareceria
-	# entrenado sin serlo. Mejor decirlo.
+	# A genome from another topology has a different number of weights, and Arena would
+	# silently discard it and use random weights: the agent would look
+	# trained without being so. Better to say it.
 	var esperado := NeuralNetwork.new(config.topology()).param_count()
 	if genome.size() != esperado:
-		push_warning("[Level] %s tiene %d pesos y la red espera %d; se ignora."
+		push_warning("[Level] %s has %d weights and the network expects %d; ignored."
 				% [path, genome.size(), esperado])
-		print("[Level] Genoma incompatible en %s (%d pesos, se esperaban %d)."
+		print("[Level] Incompatible genome in %s (%d weights, expected %d)."
 				% [path, genome.size(), esperado])
 		return null
 
 	_agent_config = config
-	print("[Level] Agente cargado desde %s (fitness %.2f, topologia %s)"
+	print("[Level] Agent loaded from %s (fitness %.2f, topology %s)"
 			% [path, genome.fitness,
 			"-".join(config.topology().map(func(v: int) -> String: return str(v)))])
 	return genome
@@ -286,11 +286,11 @@ func _read_genome(path: String) -> Genome:
 func _build_camera() -> void:
 	_camera = Camera2D.new()
 	_camera.zoom = Vector2(1.6, 1.6)
-	# Amortiguacion: el seguimiento duro marea en top-down rapido.
+	# Smoothing: hard following is dizzying in a fast top-down game.
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 8.0
-	# Limites al borde del nivel: sin esto, al pegarse a una esquina la camara
-	# encuadra medio nivel y medio vacio gris.
+	# Limits at the level edge: without this, when you hug a corner the camera
+	# frames half the level and half gray void.
 	var size := arena.world_size()
 	_camera.limit_left = 0
 	_camera.limit_top = 0
@@ -301,7 +301,7 @@ func _build_camera() -> void:
 
 
 # =============================================================================
-# Interfaz
+# Interface
 # =============================================================================
 
 func _build_hud() -> void:
@@ -323,7 +323,7 @@ func _build_hud() -> void:
 	_resultado.visible = false
 	layer.add_child(_resultado)
 
-	# El fundido va el ultimo para quedar por encima de todo.
+	# The fade goes last so it stays above everything.
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 1)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -355,12 +355,12 @@ func _panel_pausa() -> Control:
 	caja.add_theme_constant_override("separation", 10)
 	raiz.add_child(caja)
 
-	caja.add_child(_etiqueta("PAUSA", 30, ACENTO, HORIZONTAL_ALIGNMENT_CENTER))
-	caja.add_child(_etiqueta("Esc para seguir", 12, TENUE, HORIZONTAL_ALIGNMENT_CENTER))
+	caja.add_child(_etiqueta("PAUSED", 30, ACENTO, HORIZONTAL_ALIGNMENT_CENTER))
+	caja.add_child(_etiqueta("Esc to continue", 12, TENUE, HORIZONTAL_ALIGNMENT_CENTER))
 	caja.add_child(HSeparator.new())
-	caja.add_child(_boton("Continuar", func() -> void: _alternar_pausa()))
-	caja.add_child(_boton("Reiniciar nivel", func() -> void: _reiniciar()))
-	caja.add_child(_boton("Volver al menu", func() -> void: _ir_al_menu()))
+	caja.add_child(_boton("Continue", func() -> void: _alternar_pausa()))
+	caja.add_child(_boton("Restart level", func() -> void: _reiniciar()))
+	caja.add_child(_boton("Back to menu", func() -> void: _ir_al_menu()))
 	return raiz
 
 
@@ -383,10 +383,10 @@ func _boton(t: String, accion: Callable) -> Button:
 	return b
 
 
-## Pantalla de fin de partida con el desglose de lo que hizo el jugador. Los
-## numeros salen de los mismos contadores de Actor que alimentan el fitness del
-## agente, asi que quien juega ve exactamente las magnitudes con las que se
-## entrena a la IA.
+## End-of-match screen with a breakdown of what the player did. The
+## numbers come from the same Actor counters that feed the agent's fitness,
+## so whoever plays sees exactly the quantities the AI is
+## trained on.
 func _mostrar_resultado(gano: bool) -> void:
 	for c in _resultado.get_children():
 		c.queue_free()
@@ -407,20 +407,20 @@ func _mostrar_resultado(gano: bool) -> void:
 	var batido := perfil.registrar_partida(level_name, puntuacion.puntos,
 			oleada_alcanzada, puntuacion.bajas, puntuacion.combo_maximo, segundos)
 
-	var titulo := "NIVEL SUPERADO" if gano else "HAS MUERTO"
+	var titulo := "LEVEL CLEARED" if gano else "YOU DIED"
 	if modo_oleadas:
-		titulo = "CAISTE EN LA OLEADA %d" % oleada_alcanzada if not gano else "SUPERADO"
+		titulo = "YOU FELL IN WAVE %d" % oleada_alcanzada if not gano else "CLEARED"
 	caja.add_child(_etiqueta(titulo, 34, VERDE if gano else ROJO,
 			HORIZONTAL_ALIGNMENT_CENTER))
 	if modo_oleadas:
-		caja.add_child(_etiqueta("%d PUNTOS" % puntuacion.puntos, 26,
+		caja.add_child(_etiqueta("%d POINTS" % puntuacion.puntos, 26,
 				ACENTO, HORIZONTAL_ALIGNMENT_CENTER))
 		if batido:
-			caja.add_child(_etiqueta("NUEVO RECORD  (antes %d)"
+			caja.add_child(_etiqueta("NEW HIGH SCORE  (was %d)"
 					% int(record_previo.get("puntos", 0)), 14, VERDE,
 					HORIZONTAL_ALIGNMENT_CENTER))
 		else:
-			caja.add_child(_etiqueta("record del nivel: %d"
+			caja.add_child(_etiqueta("level high score: %d"
 					% int(record_previo.get("puntos", 0)), 12, TENUE,
 					HORIZONTAL_ALIGNMENT_CENTER))
 	caja.add_child(HSeparator.new())
@@ -434,35 +434,35 @@ func _mostrar_resultado(gano: bool) -> void:
 	if p != null and p.melee_swings > 0:
 		punteria = 100.0 * float(p.melee_hits) / float(p.melee_swings)
 	for fila in [
-		["Tiempo", "%.1f s" % segundos],
-		["Oleadas superadas", "%d" % maxi(0, oleada_alcanzada - 1)],
-		["Cadena maxima", "x%d" % puntuacion.combo_maximo],
-		["Enemigos abatidos", "%d" % (p.kills if p != null else 0)],
-		["Dano infligido", "%.0f" % (p.damage_dealt if p != null else 0.0)],
-		["Dano recibido", "%.0f" % (p.damage_taken if p != null else 0.0)],
-		["Dano bloqueado", "%.0f" % (p.damage_blocked if p != null else 0.0)],
-		["Golpes acertados", "%d de %d (%.0f%%)" % [
+		["Time", "%.1f s" % segundos],
+		["Waves cleared", "%d" % maxi(0, oleada_alcanzada - 1)],
+		["Longest streak", "x%d" % puntuacion.combo_maximo],
+		["Enemies killed", "%d" % (p.kills if p != null else 0)],
+		["Damage dealt", "%.0f" % (p.damage_dealt if p != null else 0.0)],
+		["Damage taken", "%.0f" % (p.damage_taken if p != null else 0.0)],
+		["Damage blocked", "%.0f" % (p.damage_blocked if p != null else 0.0)],
+		["Hits landed", "%d of %d (%.0f%%)" % [
 			p.melee_hits if p != null else 0,
 			p.melee_swings if p != null else 0, punteria]],
-		["Disparos", "%d" % (p.shots_fired if p != null else 0)],
-		["Pociones usadas", "%d" % (p.potions_used if p != null else 0)],
+		["Shots", "%d" % (p.shots_fired if p != null else 0)],
+		["Potions used", "%d" % (p.potions_used if p != null else 0)],
 	]:
 		rejilla.add_child(_etiqueta(str(fila[0]), 13, TENUE))
 		rejilla.add_child(_etiqueta(str(fila[1]), 13, TEXTO))
 
 	caja.add_child(HSeparator.new())
-	caja.add_child(_boton("Reiniciar (R)", func() -> void: _reiniciar()))
-	caja.add_child(_boton("Volver al menu (Esc)", func() -> void: _ir_al_menu()))
+	caja.add_child(_boton("Restart (R)", func() -> void: _reiniciar()))
+	caja.add_child(_boton("Back to menu (Esc)", func() -> void: _ir_al_menu()))
 	_resultado.visible = true
 
 
 # =============================================================================
-# Bucle de presentacion
+# Presentation loop
 # =============================================================================
 
-## Un tick de simulacion. Corre a la misma frecuencia que Arena.step(), asi que
-## la ventana del combo y la cuenta atras entre oleadas se miden en ticks igual
-## que todo lo demas, y no dependen de los fotogramas por segundo.
+## One simulation tick. It runs at the same rate as Arena.step(), so
+## the combo window and the countdown between waves are measured in ticks like
+## everything else, and do not depend on frames per second.
 func _physics_process(_delta: float) -> void:
 	if _terminado or get_tree().paused or arena == null or not arena.running:
 		return
@@ -484,8 +484,8 @@ func _process(delta: float) -> void:
 	if _camera != null:
 		if player != null:
 			_camera.global_position = player.global_position
-		# Sacudida: desplazamiento aleatorio que decae. Se aplica al offset y no
-		# a la posicion para no pelearse con el suavizado del seguimiento.
+		# Shake: a random offset that decays. It is applied to the offset and not
+		# to the position so it does not fight the follow smoothing.
 		if _sacudida > 0.01:
 			_sacudida = maxf(0.0, _sacudida - delta * 26.0)
 			_camera.offset = Vector2(randf_range(-_sacudida, _sacudida),
@@ -530,8 +530,8 @@ func _ir_al_menu() -> void:
 			get_tree().change_scene_to_file("res://game/main_menu.tscn"))
 
 
-## Funde a negro y despues cambia de escena. El corte seco entre el nivel y el
-## menu es lo que mas barato hace parecer un juego.
+## Fades to black and then changes scene. A hard cut between the level and the
+## menu is what makes a game look cheapest.
 func _transicion(accion: Callable) -> void:
 	if _fade == null:
 		accion.call()
@@ -574,8 +574,8 @@ func enemigos_totales() -> int:
 func _on_episode_finished(result: Dictionary) -> void:
 	_terminado = true
 	var gano := str(result.get("motivo_fin", "")) == "bando_enemigo_eliminado"
-	# Un respiro antes del panel: si aparece en el mismo fotograma en que muere
-	# el ultimo enemigo, tapa la explosion que acaba de provocar el jugador.
+	# A breather before the panel: if it appears on the same frame the
+	# last enemy dies, it covers the explosion the player just caused.
 	var t := get_tree().create_timer(0.9, true, false, true)
 	t.timeout.connect(func() -> void: _mostrar_resultado(gano))
 
@@ -584,11 +584,11 @@ func _on_episode_finished(result: Dictionary) -> void:
 # HUD
 # =============================================================================
 
-## Barras, contadores y minimapa, dibujados en un solo _draw.
+## Bars, counters and minimap, drawn in a single _draw.
 ##
-## Un HUD hecho de nodos Control (una barra = un ColorRect de fondo + otro de
-## relleno + un Label) son ocho nodos que hay que mantener sincronizados cada
-## fotograma. Dibujarlo es menos codigo y no puede desincronizarse.
+## A HUD made of Control nodes (a bar = a background ColorRect + a fill
+## one + a Label) is eight nodes that have to be kept in sync every
+## frame. Drawing it is less code and cannot get out of sync.
 class Hud extends Control:
 	const TEXTO := UI.TEXTO
 	const TENUE := UI.TENUE
@@ -596,14 +596,14 @@ class Hud extends Control:
 	const BORDE := Color(0.30, 0.30, 0.38, 0.9)
 
 	const MARGEN := 14.0
-	## Compacto a proposito. La primera version media 256x96 y se comia la
-	## esquina: en un top-down lo que hay que mirar es el campo, no el HUD. Las
-	## barras dan la lectura periferica (color y longitud) y el numero exacto
-	## queda de apoyo, no al reves.
+	## Compact on purpose. The first version measured 256x96 and ate the
+	## corner: in a top-down game what you need to watch is the field, not the HUD. The
+	## bars give the peripheral reading (color and length) and the exact number
+	## is the backup, not the other way around.
 	const ANCHO_BARRA := 132.0
 	const MINIMAPA := Vector2(150.0, 100.0)
 
-	var nivel                     # el Level dueno del HUD
+	var nivel                     # the Level that owns the HUD
 
 	func _draw() -> void:
 		if nivel == null or nivel.arena == null:
@@ -616,8 +616,8 @@ class Hud extends Control:
 		_minimapa()
 		_ayuda()
 
-	## Puntuacion arriba en el centro, con la cadena debajo. Va centrado y grande
-	## porque es la unica cifra que el jugador mira mientras pelea.
+	## Score at the top center, with the streak below. It is centered and large
+	## because it is the only figure the player looks at while fighting.
 	func _panel_puntuacion() -> void:
 		if not nivel.modo_oleadas:
 			return
@@ -627,23 +627,23 @@ class Hud extends Control:
 				TEXTO, HORIZONTAL_ALIGNMENT_CENTER)
 		var record := int(nivel.perfil.record_de(nivel.level_name).get("puntos", 0))
 		if record > 0:
-			UI.texto_dibujado(self, Vector2(cx, MARGEN + 40.0), "record %d" % record,
+			UI.texto_dibujado(self, Vector2(cx, MARGEN + 40.0), "best %d" % record,
 					UI.T_MICRO, UI.APAGADO, HORIZONTAL_ALIGNMENT_CENTER)
 
 		if s.combo >= 2:
-			# La barra se vacia con la ventana del combo: es un reloj visible que
-			# empuja a ir a por el siguiente en vez de esperar a que vengan.
+			# The bar empties with the combo window: it is a visible clock that
+			# pushes you to go for the next one instead of waiting for them to come.
 			var w := 150.0
 			var x := cx - w * 0.5
 			var y := MARGEN + 50.0
-			UI.texto_dibujado(self, Vector2(cx, y - 2.0), "CADENA x%d   (x%.2f)"
+			UI.texto_dibujado(self, Vector2(cx, y - 2.0), "STREAK x%d   (x%.2f)"
 					% [s.combo, s.multiplicador()], UI.T_PEQUENO, UI.AVISO,
 					HORIZONTAL_ALIGNMENT_CENTER)
 			draw_rect(Rect2(Vector2(x, y + 3.0), Vector2(w, 4.0)), Color(0.18, 0.18, 0.22))
 			draw_rect(Rect2(Vector2(x, y + 3.0), Vector2(w * s.fraccion_combo(), 4.0)),
 					UI.AVISO)
 
-	## Anuncios apilados bajo la puntuacion. Se desvanecen al agotarse sus ticks.
+	## Announcements stacked under the score. They fade as their ticks run out.
 	func _avisos() -> void:
 		var y := size.y * 0.30
 		for a in nivel.avisos:
@@ -658,8 +658,8 @@ class Hud extends Control:
 		draw_rect(rect, FONDO)
 		draw_rect(rect, BORDE, false, 1.0)
 
-	## Barra desnuda: sin etiqueta ni numero dentro. El texto va fuera y solo
-	## donde aporta, que es lo que permite que el panel mida un tercio.
+	## Bare bar: no label or number inside. The text goes outside and only
+	## where it adds something, which is what lets the panel be a third of the size.
 	func _barra(pos: Vector2, ancho: float, alto: float, fraccion: float,
 			color: Color) -> void:
 		draw_rect(Rect2(pos, Vector2(ancho, alto)), Color(0.16, 0.16, 0.20))
@@ -674,8 +674,8 @@ class Hud extends Control:
 		var y := MARGEN + 8.0
 		var fuente := ThemeDB.fallback_font
 
-		# Rojo cuando la salud baja: la lectura periferica importa mas que el
-		# numero exacto cuando hay seis enemigos encima.
+		# Red when health is low: the peripheral reading matters more than the
+		# exact number when there are six enemies on top of you.
 		var color_vida := Color(0.30, 0.85, 0.40)
 		if p.health_fraction() < 0.3:
 			color_vida = Color(0.95, 0.30, 0.30)
@@ -691,12 +691,12 @@ class Hud extends Control:
 			color_escudo = Color(0.65, 0.30, 0.30)
 		_barra(Vector2(x, y), ANCHO_BARRA, 6.0, p.shield_fraction(), color_escudo)
 		if p.is_shield_broken():
-			draw_string(fuente, Vector2(x + ANCHO_BARRA - 3, y + 6), "ROTO",
+			draw_string(fuente, Vector2(x + ANCHO_BARRA - 3, y + 6), "BROKEN",
 					HORIZONTAL_ALIGNMENT_RIGHT, -1, 8, Color(1, 0.75, 0.75, 0.95))
 		y += 9.0
 
-		# El impulso solo se dibuja mientras recarga: cuando esta listo no hay
-		# nada que informar, y una barra llena permanente es ruido.
+		# The dash is only drawn while recharging: when it is ready there is
+		# nothing to report, and a permanently full bar is noise.
 		var listo := p.dash_ready_fraction() >= 1.0
 		if not listo:
 			_barra(Vector2(x, y), ANCHO_BARRA, 4.0, p.dash_ready_fraction(),
@@ -705,8 +705,8 @@ class Hud extends Control:
 			_barra(Vector2(x, y), ANCHO_BARRA, 4.0, 1.0, Color(0.55, 0.95, 1.0))
 		y += 8.0
 
-		# Pociones como puntos. Solo se dibujan los que tiene mas uno vacio de
-		# referencia; cinco huecos permanentes ocupaban sitio para no decir nada.
+		# Potions as dots. Only the ones held are drawn plus one empty one for
+		# reference; five permanent slots took up space to say nothing.
 		var puntos: int = maxi(1, mini(5, p.potions + 1))
 		for i in puntos:
 			var c := Color(0.45, 0.9, 0.55) if i < p.potions else Color(0.24, 0.24, 0.29)
@@ -719,9 +719,9 @@ class Hud extends Control:
 		_caja(rect)
 		var vivos: int = nivel.enemigos_vivos()
 		var total: int = nivel.enemigos_totales()
-		var titulo := "ENEMIGOS"
+		var titulo := "ENEMIES"
 		if nivel.oleadas != null:
-			titulo = "OLEADA %d" % nivel.oleadas.oleada
+			titulo = "WAVE %d" % nivel.oleadas.oleada
 			total = nivel.oleadas.total_de_la_oleada()
 			vivos = nivel.oleadas.vivos()
 		draw_string(fuente, rect.position + Vector2(10, 20), titulo,
@@ -730,15 +730,15 @@ class Hud extends Control:
 				"%d / %d" % [vivos, total], HORIZONTAL_ALIGNMENT_RIGHT, -1, 17,
 				TEXTO if vivos > 0 else Color(0.45, 0.92, 0.55))
 		var segundos := float(nivel.arena.tick) / float(GameConfig.TICKS_PER_SECOND)
-		draw_string(fuente, rect.position + Vector2(10, 42), "TIEMPO",
+		draw_string(fuente, rect.position + Vector2(10, 42), "TIME",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TENUE)
 		draw_string(fuente, rect.position + Vector2(ancho - 10, 42),
 				"%d:%02d" % [int(segundos) / 60, int(segundos) % 60],
 				HORIZONTAL_ALIGNMENT_RIGHT, -1, 13, TEXTO)
 
-	## Mapa del nivel a escala con un punto por actor. En un top-down con
-	## enemigos que disparan desde fuera de camara, saber de donde viene el fuego
-	## es la diferencia entre morir y cubrirse.
+	## Level map to scale with one dot per actor. In a top-down game with
+	## enemies shooting from off camera, knowing where the fire comes from
+	## is the difference between dying and taking cover.
 	func _minimapa() -> void:
 		var data: LevelData = nivel.arena.data
 		if data == null:
@@ -778,7 +778,7 @@ class Hud extends Control:
 
 	func _ayuda() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(MARGEN, size.y - MARGEN),
-				"Flechas mover · raton apuntar · click izq melee · click der disparo · "
-				+ "Espacio impulso · Shift defender · Q pocion · R reiniciar · "
-				+ "F1 depuracion · Esc pausa",
+				"Arrows move · mouse aim · left click melee · right click shoot · "
+				+ "Space dash · Shift defend · Q potion · R restart · "
+				+ "F1 debug · Esc pause",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TENUE)

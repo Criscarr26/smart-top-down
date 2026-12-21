@@ -1,18 +1,18 @@
 class_name NeuralNetwork
 extends RefCounted
-## Red feedforward densa. Los pesos NO se entrenan por retropropagacion: son el
-## genoma que optimiza el algoritmo genetico, asi que la red solo necesita saber
-## hacer forward.
+## Dense feedforward network. The weights are NOT trained by backpropagation: they are the
+## genome the genetic algorithm optimizes, so the network only needs to know how to
+## do a forward pass.
 ##
-## Todos los parametros (pesos + sesgos) viven en un unico PackedFloat32Array
-## plano. Eso hace que cruce y mutacion sean operaciones sobre un vector, sin
-## tener que recorrer estructuras anidadas.
+## All the parameters (weights + biases) live in a single flat PackedFloat32Array.
+## That makes crossover and mutation operations on a vector, without
+## having to walk nested structures.
 
-## Tamanos de capa, de entrada a salida. Ej: [7, 10, 6].
+## Layer sizes, from input to output. E.g.: [7, 10, 6].
 var layer_sizes: Array = []
 var params := PackedFloat32Array()
 
-## Indice inicial de cada capa dentro de `params`, precalculado.
+## Starting index of each layer inside `params`, precomputed.
 var _layer_offsets: Array = []
 var _param_count: int = 0
 
@@ -22,7 +22,7 @@ func _init(sizes: Array) -> void:
 
 
 func set_topology(sizes: Array) -> void:
-	assert(sizes.size() >= 2, "La red necesita al menos capa de entrada y de salida")
+	assert(sizes.size() >= 2, "The network needs at least an input and an output layer")
 	layer_sizes = sizes.duplicate()
 	_layer_offsets.clear()
 	_param_count = 0
@@ -30,7 +30,7 @@ func set_topology(sizes: Array) -> void:
 		_layer_offsets.append(_param_count)
 		var n_in: int = int(sizes[i])
 		var n_out: int = int(sizes[i + 1])
-		_param_count += n_in * n_out + n_out   # pesos + sesgos
+		_param_count += n_in * n_out + n_out   # weights + biases
 	params.resize(_param_count)
 
 
@@ -48,26 +48,26 @@ func output_size() -> int:
 
 func set_params(values: PackedFloat32Array) -> void:
 	if values.size() != _param_count:
-		push_error("NeuralNetwork: se esperaban %d parametros, llegaron %d"
+		push_error("NeuralNetwork: expected %d parameters, got %d"
 				% [_param_count, values.size()])
 		return
 	params = values
 
 
-## Propagacion hacia adelante.
+## Forward propagation.
 ##
-## Activacion oculta: tanh. Se eligio sobre ReLU porque acota la salida en
-## [-1, 1] y mantiene las magnitudes comparables entre capas, que es justo lo
-## que pide la normalizacion de salidas ("normalizar las salidas de las
-## neuronas para que las ponderaciones tengan sentido"). Con ReLU las
-## activaciones pueden crecer sin techo y el algoritmo genetico acaba premiando
-## genomas con pesos enormes en vez de mejores politicas.
+## Hidden activation: tanh. It was chosen over ReLU because it bounds the output to
+## [-1, 1] and keeps magnitudes comparable between layers, which is exactly what
+## output normalization asks for ("normalize the neurons' outputs so the
+## weightings make sense"). With ReLU the
+## activations can grow without limit and the genetic algorithm ends up rewarding
+## genomes with huge weights instead of better policies.
 ##
-## Capa de salida: lineal. La conversion a accion la hace Thresholding, que es
-## una variable del benchmark y por eso no se cablea aqui.
+## Output layer: linear. The conversion to an action is done by Thresholding, which is
+## a benchmark variable and that is why it is not hard-wired here.
 func forward(inputs: PackedFloat32Array) -> PackedFloat32Array:
 	if inputs.size() != input_size():
-		push_error("NeuralNetwork: se esperaban %d entradas, llegaron %d"
+		push_error("NeuralNetwork: expected %d inputs, got %d"
 				% [input_size(), inputs.size()])
 		return PackedFloat32Array()
 
@@ -85,16 +85,16 @@ func forward(inputs: PackedFloat32Array) -> PackedFloat32Array:
 			var base := offset + j * n_in
 			for i in n_in:
 				sum += activations[i] * params[base + i]
-			sum += params[offset + n_in * n_out + j]   # sesgo
+			sum += params[offset + n_in * n_out + j]   # bias
 			next[j] = sum if is_last else tanh(sum)
 		activations = next
 	return activations
 
 
-## Indices dentro de `params` de los pesos que salen de una neurona de ENTRADA
-## concreta. Los usa la mascara de congelacion que implementa la recomendacion
-## la congelacion de sensores irrelevantes ("frisar la optimizacion de los sensores relacionados a
-## mecanicas no relacionadas con el nivel").
+## Indexes inside `params` of the weights that leave a specific INPUT
+## neuron. They are used by the freeze mask that implements the recommendation
+## of freezing irrelevant sensors ("freeze the optimization of the sensors related to
+## mechanics unrelated to the level").
 func input_weight_indices(input_index: int) -> Array:
 	var out: Array = []
 	if layer_sizes.size() < 2 or input_index < 0 or input_index >= input_size():

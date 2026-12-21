@@ -1,17 +1,17 @@
 class_name AgentEnemy
 extends Actor
-## El enemigo entrenado: mismas acciones que los tipos A, B y C juntos
-##, pero sin FSM. Quien decide es la red neuronal.
+## The trained enemy: the same actions as types A, B and C together
+## , but without an FSM. The neural network is what decides.
 ##
-## Cadencia de decision: la red se consulta cada DECISION_INTERVAL ticks, no
-## cada tick. Dos motivos:
-##  1. Coherencia. A 60 Hz el agente cambiaria de accion 60 veces por segundo y
-##     produciria el temblor tipico de las politicas sin memoria: avanza-huye-
-##     avanza-huye sin desplazarse. A 10 Hz las acciones duran lo bastante para
-##     que se note su efecto, que es justo lo que el fitness necesita medir.
-##  2. Coste. El forward pass es la parte cara del entrenamiento; a 1/6 de la
-##     frecuencia el barrido completo baja de horas a minutos.
-## Entre decisiones el agente REPITE la ultima accion, no se queda parado.
+## Decision rate: the network is queried every DECISION_INTERVAL ticks, not
+## every tick. Two reasons:
+##  1. Coherence. At 60 Hz the agent would change action 60 times per second and
+##     produce the jitter typical of memoryless policies: advance-flee-
+##     advance-flee without going anywhere. At 10 Hz actions last long enough for
+##     their effect to show, which is exactly what the fitness needs to measure.
+##  2. Cost. The forward pass is the expensive part of training; at 1/6 of the
+##     rate the full sweep drops from hours to minutes.
+## Between decisions the agent REPEATS the last action, it does not stand still.
 
 const DECISION_INTERVAL := 6
 
@@ -24,22 +24,22 @@ var level_potions: Array = []
 
 var current_action: int = Thresholding.NO_ACTION
 var idle_ticks: int = 0
-## Cuantas veces se eligio cada accion; alimenta el benchmark cualitativo.
+## How many times each action was chosen; feeds the qualitative benchmark.
 var action_counts: Array = []
 
-# --- Introspeccion ------------------------------------------------------------
-## Ultima lectura de sensores y ultima salida cruda de la red.
+# --- Introspection ------------------------------------------------------------
+## Last sensor reading and last raw output of the network.
 ##
-## Se guardan siempre porque ya estaban calculadas: es una referencia, no
-## trabajo extra. Son lo que permite ENSENAR que percibe y que decide el agente
-## en vez de tener que creerselo, que es la diferencia entre una demo de IA y una
-## caja negra que se mueve sola.
+## They are always kept because they were already computed: it is a reference, not
+## extra work. They are what makes it possible to SHOW what the agent perceives and decides
+## instead of having to take it on faith, which is the difference between an AI demo and a
+## black box that moves by itself.
 var last_inputs := PackedFloat32Array()
 var last_outputs := PackedFloat32Array()
-## Probabilidades softmax de la ultima decision, para dibujar las barras.
+## Softmax probabilities of the last decision, to draw the bars.
 var last_probs := PackedFloat32Array()
-## Ticks desde la ultima decision; con DECISION_INTERVAL da el ritmo del pulso
-## que dibuja el overlay.
+## Ticks since the last decision; with DECISION_INTERVAL it gives the rhythm of the pulse
+## the overlay draws.
 var ticks_since_decision: int = 0
 
 var _ticks_to_decision: int = 0
@@ -75,7 +75,7 @@ func configure(p_profile: EnemyProfile, p_nav: NavGrid, p_potions: Array,
 	_ticks_to_decision = 0
 
 
-## Capa de decision. La llama el Arena una vez por tick.
+## Decision layer. The Arena calls it once per tick.
 func think(_delta: float) -> void:
 	if not alive:
 		return
@@ -156,12 +156,12 @@ func _execute(action: int) -> void:
 			set_defending(true)
 
 		_:
-			# NO_ACTION del thresholding por umbral: la red no estaba segura.
+			# NO_ACTION from threshold thresholding: the network was not sure.
 			stop()
 
 
-## Rompe el ciclo AgentEnemy -> PathfindingComponent -> AgentEnemy
-## (ver Actor.dispose).
+## Breaks the AgentEnemy -> PathfindingComponent -> AgentEnemy cycle
+## (see Actor.dispose).
 func dispose() -> void:
 	if pathing != null:
 		pathing.actor = null
@@ -175,8 +175,8 @@ func dispose() -> void:
 	super.dispose()
 
 
-## Reparto de acciones normalizado. Base del resumen cualitativo ("el agente
-## paso el 40% de sus decisiones huyendo").
+## Normalized action breakdown. Basis for the qualitative summary ("the agent
+## spent 40% of its decisions fleeing").
 func action_distribution() -> Dictionary:
 	var total := 0
 	for c in action_counts:

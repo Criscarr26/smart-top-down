@@ -1,10 +1,10 @@
 class_name FleeState
 extends EnemyState
-## Huir - Tipo C.
+## Flee - Type C.
 ##
-## Se aleja del objetivo, pero sigue disparando mientras retrocede (eso es lo
-## que hace de este enemigo un "kiter" y no simplemente un cobarde). Si el
-## objetivo se le pega encima, contraataca cuerpo a cuerpo.
+## It moves away from the target, but keeps shooting while it backs off (that is what
+## makes this enemy a "kiter" and not just a coward). If the
+## target gets right on top of it, it counterattacks in melee.
 
 const EXIT_HYSTERESIS := 1.40
 const REPICK_TICKS := 20
@@ -24,12 +24,12 @@ func update(_delta: float) -> void:
 
 	var dist := target_distance()
 
-	# Lo tiene encima: contraataque forzado.
+	# It is right on top of it: forced counterattack.
 	if enemy.profile.can_melee and dist <= enemy.profile.panic_melee_radius:
 		machine.change_to(StateMachine.MELEE)
 		return
 
-	# Ya tomo distancia suficiente: vuelve a hostigar de lejos.
+	# It has gained enough distance: back to harassing from afar.
 	if dist > enemy.profile.flee_radius * EXIT_HYSTERESIS:
 		machine.change_to(StateMachine.RANGED if machine.has(StateMachine.RANGED) else StateMachine.IDLE)
 		return
@@ -43,13 +43,13 @@ func update(_delta: float) -> void:
 	enemy.pathing.set_goal(_flee_point)
 	var dir := enemy.pathing.steer()
 	if dir == Vector2.ZERO:
-		# Acorralado: si no hay a donde huir, pelea.
+		# Cornered: if there is nowhere to flee, it fights.
 		machine.change_to(StateMachine.MELEE if enemy.profile.can_melee else StateMachine.RANGED)
 		return
 	enemy.move_in_direction(dir)
 	enemy.ticks_fleeing += 1
 
-	# Dispara por encima del hombro mientras retrocede.
+	# It shoots over its shoulder while backing off.
 	if enemy.profile.can_ranged and enemy.vision.visible_now:
 		enemy.try_ranged(tgt.global_position - enemy.global_position)
 

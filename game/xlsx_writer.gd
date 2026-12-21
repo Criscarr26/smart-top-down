@@ -1,45 +1,45 @@
 class_name XlsxWriter
 extends RefCounted
-## Escritor de archivos .xlsx (Excel) nativo, sin dependencias externas.
+## Native .xlsx (Excel) file writer, with no external dependencies.
 ##
-## Un .xlsx es un ZIP con varios XML dentro (Office Open XML, ECMA-376). Godot
-## trae ZIPPacker, asi que el benchmark deja el Excel hecho sin pasar por Python.
+## An .xlsx is a ZIP with several XML files inside (Office Open XML, ECMA-376). Godot
+## ships ZIPPacker, so the benchmark leaves the Excel file ready without going through Python.
 ##
-## Genera estilos de verdad: cabecera fija y en color, anchos de columna
-## calculados, formato numerico por columna, autofiltro y paneles congelados.
-## Sin eso, 800 filas x 42 columnas son ilegibles.
+## It generates real styles: a frozen, colored header, computed column
+## widths, per-column number format, autofilter and frozen panes.
+## Without that, 800 rows x 42 columns are unreadable.
 ##
-## Uso:
+## Usage:
 ##     var w := XlsxWriter.new()
-##     w.add_sheet("Datos", columnas, filas, formatos)
+##     w.add_sheet("Data", columns, rows, formats)
 ##     w.save("res://results/benchmark.xlsx")
 
 const MAX_SHEET_NAME := 31
 
-# Estilos, en el mismo orden que se declaran en cellXfs (ver _styles_xml).
+# Styles, in the same order they are declared in cellXfs (see _styles_xml).
 enum {
-	FMT_TEXT = 0,     ## texto tal cual
-	FMT_HEADER = 1,   ## solo para la fila de cabecera
+	FMT_TEXT = 0,     ## text as is
+	FMT_HEADER = 1,   ## only for the header row
 	FMT_DECIMAL = 2,  ## 0.00
-	FMT_PERCENT = 3,  ## 0.0 %  (el valor debe venir como fraccion 0..1)
+	FMT_PERCENT = 3,  ## 0.0 %  (the value must come as a fraction 0..1)
 	FMT_INT = 4,      ## 0
-	FMT_WRAP = 5,     ## texto con ajuste de linea, para parrafos largos
+	FMT_WRAP = 5,     ## wrapped text, for long paragraphs
 }
 
-## Cada hoja: name, columns, rows, formats (uno por columna), widths.
+## Each sheet: name, columns, rows, formats (one per column), widths.
 var _sheets: Array = []
 
 
-## `formats` lleva un FMT_* por columna. Si se omite, se deduce del primer valor
-## no vacio de cada columna.
+## `formats` carries one FMT_* per column. If omitted, it is inferred from the first
+## non-empty value of each column.
 func add_sheet(sheet_name: String, columns: Array, rows: Array,
 		formats: Array = [], widths: Array = []) -> void:
 	var fmts: Array = formats.duplicate()
 	if fmts.size() != columns.size():
 		fmts = _infer_formats(columns, rows)
-	# Los anchos se pueden fijar a mano: el calculo automatico se topa a 46 para
-	# que una celda larga no haga una columna gigante, pero una hoja de parrafos
-	# necesita justo lo contrario.
+	# Widths can be set by hand: the automatic calculation is capped at 46 so
+	# a long cell does not make a giant column, but a sheet of paragraphs
+	# needs exactly the opposite.
 	var w: Array = widths.duplicate()
 	if w.size() != columns.size():
 		w = _column_widths(columns, rows)
@@ -71,7 +71,7 @@ func add_sheet_from_dicts(sheet_name: String, records: Array,
 
 func save(path: String) -> bool:
 	if _sheets.is_empty():
-		push_error("XlsxWriter: no hay hojas que escribir")
+		push_error("XlsxWriter: there are no sheets to write")
 		return false
 	var dir := path.get_base_dir()
 	if dir != "" and not DirAccess.dir_exists_absolute(dir):
@@ -80,7 +80,7 @@ func save(path: String) -> bool:
 	var packer := ZIPPacker.new()
 	var err := packer.open(ProjectSettings.globalize_path(path))
 	if err != OK:
-		push_error("XlsxWriter: no se pudo crear %s (error %d)" % [path, err])
+		push_error("XlsxWriter: could not create %s (error %d)" % [path, err])
 		return false
 
 	_write(packer, "[Content_Types].xml", _content_types())
@@ -101,7 +101,7 @@ func _write(packer: ZIPPacker, entry: String, content: String) -> void:
 
 
 # =============================================================================
-# Deduccion de formato y anchos
+# Format and width inference
 # =============================================================================
 
 func _infer_formats(columns: Array, rows: Array) -> Array:
@@ -125,9 +125,9 @@ func _infer_formats(columns: Array, rows: Array) -> Array:
 	return out
 
 
-## Ancho por columna: el mas largo entre la cabecera y una muestra de los datos.
-## Solo se miran 80 filas; con 800 el coste no compensa y el resultado apenas
-## cambia.
+## Width per column: the longest of the header and a sample of the data.
+## Only 80 rows are checked; with 800 the cost is not worth it and the result barely
+## changes.
 func _column_widths(columns: Array, rows: Array) -> Array:
 	var out: Array = []
 	for c in columns.size():
@@ -138,7 +138,7 @@ func _column_widths(columns: Array, rows: Array) -> Array:
 			if c >= row.size():
 				continue
 			longest = maxi(longest, _display_length(row[c]))
-		# +3 de aire; acotado para que una celda larga no haga una columna gigante.
+		# +3 of padding; capped so a long cell does not make a giant column.
 		out.append(clampf(float(longest) + 3.0, 9.0, 46.0))
 	return out
 
@@ -154,7 +154,7 @@ func _display_length(value: Variant) -> int:
 
 
 # =============================================================================
-# Piezas del formato Office Open XML
+# Pieces of the Office Open XML format
 # =============================================================================
 
 func _content_types() -> String:
@@ -201,7 +201,7 @@ func _workbook_rels() -> String:
 		+ rels + '</Relationships>'
 
 
-## Los indices de cellXfs deben coincidir con el enum FMT_* de arriba.
+## The cellXfs indexes must match the FMT_* enum above.
 func _styles_xml() -> String:
 	return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' \
 		+ '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' \
@@ -246,8 +246,8 @@ func _sheet_xml(sheet: Dictionary) -> String:
 		+ '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' \
 		+ '<dimension ref="A1:%s%d"/>' % [last_col, last_row]
 
-	# Cabecera congelada: con cientos de filas, sin esto pierdes de vista que
-	# columna estas mirando en cuanto bajas.
+	# Frozen header: with hundreds of rows, without this you lose track of which
+	# column you are looking at as soon as you scroll down.
 	xml += '<sheetViews><sheetView workbookViewId="0">' \
 		+ '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' \
 		+ '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/>' \
@@ -274,7 +274,7 @@ func _sheet_xml(sheet: Dictionary) -> String:
 		xml += "</row>"
 	xml += "</sheetData>"
 
-	# Autofiltro: sin esto no se puede aislar un escenario o una configuracion.
+	# Autofilter: without this a scenario or a configuration cannot be isolated.
 	xml += '<autoFilter ref="A1:%s%d"/>' % [last_col, last_row]
 	xml += "</worksheet>"
 	return xml

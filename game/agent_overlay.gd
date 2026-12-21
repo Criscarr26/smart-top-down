@@ -1,36 +1,36 @@
 class_name AgentOverlay
 extends Node2D
-## Dibuja lo que el agente PERCIBE y lo que DECIDE, encima de la arena.
+## Draws what the agent PERCEIVES and what it DECIDES, on top of the arena.
 ##
-## Es la pieza que convierte la red neuronal de caja negra en algo que se puede
-## ensenar. Sobre cada agente pinta:
-##   - los 7 sensores como barras, con su nombre y su valor normalizado
-##   - las 6 salidas de la red como barras de probabilidad, con la elegida
-##     marcada
-##   - la ruta A* que esta siguiendo
-##   - la accion actual sobre la cabeza
-##   - el rastro de por donde ha pasado
+## It is the piece that turns the neural network from a black box into something that can be
+## shown. Over each agent it paints:
+##   - the 7 sensors as bars, with their name and normalized value
+##   - the network's 6 outputs as probability bars, with the chosen one
+##     marked
+##   - the A* path it is following
+##   - the current action above its head
+##   - the trail of where it has been
 ##
-## Todo son datos reales leidos del agente: `last_inputs` y `last_probs` son
-## exactamente los vectores que entraron y salieron de la red en su ultima
-## decision, no una reconstruccion.
+## It is all real data read from the agent: `last_inputs` and `last_probs` are
+## exactly the vectors that went into and came out of the network in its last
+## decision, not a reconstruction.
 ##
-## SOLO PRESENTACION. Vive fuera del Arena, se le pasa a que agente mirar, y no
-## existe durante el barrido.
+## PRESENTATION ONLY. It lives outside the Arena, is told which agent to watch, and does not
+## exist during the sweep.
 
 const MAX_RASTRO := 220
 const ANCHO_PANEL := 132.0
 
-## Que capas mostrar. La interfaz las conmuta.
+## Which layers to show. The interface toggles them.
 var mostrar_sensores: bool = true
 var mostrar_salidas: bool = true
 var mostrar_ruta: bool = true
 var mostrar_rastro: bool = true
 
 var agente: AgentEnemy = null
-## Arena que se esta observando. Al fijarla, el overlay se engancha solo al
-## primer agente que encuentre; asi quien lo usa no tiene que perseguir el
-## cambio de agente en cada episodio.
+## Arena being observed. When it is set, the overlay hooks itself to the
+## first agent it finds; that way whoever uses it does not have to chase the
+## agent change in each episode.
 var arena: Arena = null
 
 var _rastro: PackedVector2Array = PackedVector2Array()
@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 	refrescar(siguiente)
 
 
-## Se llama cada fotograma desde quien dibuja la arena.
+## Called every frame from whoever draws the arena.
 func refrescar(nuevo_agente: AgentEnemy) -> void:
 	if nuevo_agente != agente:
 		agente = nuevo_agente
@@ -56,8 +56,8 @@ func refrescar(nuevo_agente: AgentEnemy) -> void:
 		_ultimo_registrado = Vector2.INF
 	if agente != null and is_instance_valid(agente) and agente.alive:
 		var p := agente.global_position
-		# Solo se guarda al desplazarse de verdad: sin este filtro, un agente
-		# quieto llena el rastro de puntos identicos y borra su propia historia.
+		# It is only stored when it really moves: without this filter, a still
+		# agent fills the trail with identical points and erases its own history.
 		if _ultimo_registrado == Vector2.INF or p.distance_squared_to(_ultimo_registrado) > 90.0:
 			_rastro.append(p)
 			_ultimo_registrado = p
@@ -77,8 +77,8 @@ func _draw() -> void:
 		return
 
 	if mostrar_rastro and _rastro.size() >= 2:
-		# Degradado por tramos: lo reciente brilla, lo viejo se apaga. Un rastro
-		# de color plano no dice hacia donde iba.
+		# Gradient by segments: the recent part glows, the old part fades. A flat-colored
+		# trail does not say which way it was going.
 		for i in range(1, _rastro.size()):
 			var t := float(i) / float(_rastro.size())
 			draw_line(_rastro[i - 1], _rastro[i],
@@ -93,15 +93,15 @@ func _draw() -> void:
 	if mostrar_ruta:
 		_dibujar_ruta(origen)
 
-	# Anillo de pulso: se cierra a medida que se acerca la siguiente decision.
+	# Pulse ring: it closes as the next decision approaches.
 	var fase := 1.0 - float(agente.ticks_since_decision) / float(AgentEnemy.DECISION_INTERVAL)
 	draw_arc(origen, GameConfig.ACTOR_RADIUS + 6.0 + 4.0 * fase, 0.0, TAU, 20,
 			Color(UI.COLOR_AGENTE.r, UI.COLOR_AGENTE.g, UI.COLOR_AGENTE.b, 0.25 + 0.35 * fase), 1.5)
 
-	# Accion actual sobre la cabeza.
+	# Current action above the head.
 	var accion := AgentActions.name_of(agente.current_action)
 	if agente.current_action == Thresholding.NO_ACTION:
-		accion = "(sin accion)"
+		accion = "(no action)"
 	UI.texto_dibujado(self, origen + Vector2(0, -GameConfig.ACTOR_RADIUS - 22.0),
 			accion, 12, UI.COLOR_AGENTE, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -131,11 +131,11 @@ func _panel_sensores(esquina: Vector2) -> void:
 	var alto := 14.0 + AgentSensors.COUNT * 12.0
 	UI.caja_dibujada(self, Rect2(esquina, Vector2(ANCHO_PANEL, alto)),
 			Color(0.05, 0.05, 0.08, 0.82), Color(UI.ACENTO.r, UI.ACENTO.g, UI.ACENTO.b, 0.35))
-	UI.texto_dibujado(self, esquina + Vector2(6, 11), "SENSORES", 9, UI.ACENTO)
+	UI.texto_dibujado(self, esquina + Vector2(6, 11), "SENSORS", 9, UI.ACENTO)
 	for i in AgentSensors.COUNT:
 		var y := esquina.y + 20.0 + i * 12.0
 		var v := float(valores[i])
-		# El angulo viene en [-1, 1]; se remapea para que la barra tenga sentido.
+		# The angle comes in [-1, 1]; it is remapped so the bar makes sense.
 		var fraccion: float = (v + 1.0) * 0.5 if i == AgentSensors.ANGLE_TO_TARGET else v
 		UI.texto_dibujado(self, Vector2(esquina.x + 6, y + 7), AgentSensors.NAMES[i],
 				9, UI.TENUE)
@@ -154,7 +154,7 @@ func _panel_salidas(esquina: Vector2) -> void:
 	var alto := 14.0 + AgentActions.COUNT * 12.0
 	UI.caja_dibujada(self, Rect2(esquina, Vector2(ANCHO_PANEL, alto)),
 			Color(0.05, 0.05, 0.08, 0.82), Color(UI.EXITO.r, UI.EXITO.g, UI.EXITO.b, 0.35))
-	UI.texto_dibujado(self, esquina + Vector2(6, 11), "RED -> ACCION", 9, UI.EXITO)
+	UI.texto_dibujado(self, esquina + Vector2(6, 11), "NETWORK -> ACTION", 9, UI.EXITO)
 	for i in AgentActions.COUNT:
 		var y := esquina.y + 20.0 + i * 12.0
 		var p := float(probs[i])

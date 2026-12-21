@@ -1,14 +1,14 @@
 class_name Potion
 extends Node2D
-## Pocion de curacion. Utilizable por CUALQUIER actor:
-## el jugador la guarda en inventario y la usa cuando quiere, los enemigos la
-## consumen al recogerla.
+## Healing potion. Usable by ANY actor:
+## the player keeps it in the inventory and uses it when they want, enemies
+## consume it when they pick it up.
 ##
-## La recogida la resuelve el Arena por distancia, no un Area2D, para que sea
-## determinista dentro del mismo tick.
+## Pickup is resolved by the Arena by distance, not by an Area2D, so it is
+## deterministic within the same tick.
 
 var available: bool = true
-## Ticks para reaparecer. -1 = no reaparece.
+## Ticks to respawn. -1 = does not respawn.
 var respawn_ticks: int = -1
 var _respawn_left: int = 0
 var _sprite: Sprite2D = null
@@ -28,8 +28,8 @@ func enable_visuals() -> void:
 func _process(delta: float) -> void:
 	if _sprite == null:
 		return
-	# Flotacion suave: llama la atencion sobre un objeto recogible sin
-	# necesitar particulas ni animacion.
+	# Gentle bobbing: it draws attention to a pickup without
+	# needing particles or animation.
 	_bob += delta * 3.0
 	_sprite.position.y = sin(_bob) * 2.5
 	_sprite.visible = available

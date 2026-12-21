@@ -1,11 +1,11 @@
 class_name StateMachine
 extends RefCounted
-## Maquina de estados finita de los enemigos.
+## The enemies' finite state machine.
 ##
-## Los tres tipos (A, B, C) comparten esta infraestructura y el mismo script de
-## Enemy; lo unico que cambia es QUE estados se registran y con que umbrales,
-## definido en EnemyProfile. Cambiar el comportamiento de un enemigo
-## es cambiar su perfil, no tocar su codigo.
+## The three types (A, B, C) share this infrastructure and the same
+## Enemy script; the only thing that changes is WHICH states are registered and with which thresholds,
+## defined in EnemyProfile. Changing an enemy's behavior
+## means changing its profile, not touching its code.
 
 const IDLE := "Idle"
 const CHASE := "Perseguir"
@@ -22,8 +22,8 @@ var current_name: String = ""
 var previous_name: String = ""
 var ticks_in_state: int = 0
 
-## Historial de estados visitados, para el benchmark cualitativo (permite decir
-## "contra el Tipo C el agente paso 40% del tiempo huyendo").
+## History of visited states, for the qualitative benchmark (it lets you say
+## "against Type C the agent spent 40% of the time fleeing").
 var visit_counts: Dictionary = {}
 
 
@@ -45,8 +45,8 @@ func start(state_name: String) -> void:
 
 func change_to(state_name: String) -> void:
 	if not states.has(state_name):
-		# Un perfil que no registra el estado destino simplemente no transiciona.
-		# Ej: el Tipo B no tiene Huir, asi que una peticion de huida se ignora.
+		# A profile that does not register the target state simply does not transition.
+		# E.g.: Type B has no Huir (flee), so a flee request is ignored.
 		return
 	if state_name == current_name:
 		return
@@ -67,7 +67,7 @@ func tick(delta: float) -> void:
 	current.update(delta)
 
 
-## Reparto de tiempo por estado, normalizado. Alimenta el resumen cualitativo.
+## Normalized time breakdown per state. Feeds the qualitative summary.
 func state_distribution() -> Dictionary:
 	var total := 0
 	for k in visit_counts:

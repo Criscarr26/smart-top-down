@@ -1,22 +1,22 @@
 class_name SupportState
 extends EnemyState
-## Apoyar - Tipo D (sanador).
+## Support - Type D (healer).
 ##
-## POR QUE EXISTE ESTE ENEMIGO. Los tipos A, B y C se resuelven todos con la
-## misma decision: "acercate y pega". Ninguno cambia el ORDEN en que conviene
-## matar a los demas. El sanador si: mientras siga vivo, el dano que se le hace
-## al perseguidor se deshace, asi que el jugador (y el agente entrenado) tiene
-## que decidir entre la amenaza inmediata y la que multiplica a las demas. Es
-## profundidad tactica que no cuesta ni una mecanica nueva de combate.
+## WHY THIS ENEMY EXISTS. Types A, B and C are all solved with the
+## same decision: "get close and hit". None of them changes the ORDER in which it pays
+## to kill the others. The healer does: while it is alive, the damage done
+## to the chaser gets undone, so the player (and the trained agent) has
+## to choose between the immediate threat and the one that multiplies the others. It is
+## tactical depth that does not cost a single new combat mechanic.
 ##
-## Se mantiene deliberadamente fragil (poca vida, sin melee) para que la decision
-## correcta sea alcanzable, no un muro.
+## It is kept deliberately fragile (low health, no melee) so the right
+## decision is reachable, not a wall.
 
-## Fraccion de salud por debajo de la cual un aliado se considera herido.
+## Health fraction below which an ally counts as wounded.
 const UMBRAL_HERIDO := 0.92
-## Cada cuantos ticks se vuelve a elegir a quien curar. Sin esto, el sanador
-## cambia de paciente cada tick en cuanto dos aliados estan parejos y se queda
-## oscilando entre los dos sin llegar a ninguno.
+## How many ticks between choosing again whom to heal. Without this, the healer
+## switches patient every tick as soon as two allies are even and ends up
+## oscillating between the two without reaching either.
 const REELEGIR_TICKS := 30
 
 var _paciente: Actor = null
@@ -30,7 +30,7 @@ func update(_delta: float) -> void:
 	if machine.ticks_in_state % REELEGIR_TICKS == 0:
 		_paciente = enemy.wounded_ally(UMBRAL_HERIDO)
 
-	# Amenaza encima: sobrevivir manda, ya volvera a curar.
+	# Threat on top of it: surviving comes first, it will heal again later.
 	var dist := target_distance()
 	if aware() and dist <= enemy.profile.flee_radius and machine.has(StateMachine.FLEE):
 		machine.change_to(StateMachine.FLEE)
@@ -39,7 +39,7 @@ func update(_delta: float) -> void:
 	if _paciente == null or not is_instance_valid(_paciente) or not _paciente.alive:
 		_paciente = enemy.wounded_ally(UMBRAL_HERIDO)
 		if _paciente == null:
-			# Nadie a quien curar: hostiga de lejos como una torreta movil.
+			# Nobody to heal: it harasses from afar like a mobile turret.
 			machine.change_to(StateMachine.RANGED if machine.has(StateMachine.RANGED)
 					else StateMachine.IDLE)
 			return
@@ -48,7 +48,7 @@ func update(_delta: float) -> void:
 	var d: float = hacia.length()
 
 	if d > enemy.profile.heal_range:
-		# Fuera de alcance: acercarse por ruta, no en linea recta (hay puas).
+		# Out of range: approach by path, not in a straight line (there are spikes).
 		enemy.pathing.set_goal(_paciente.global_position)
 		var dir := enemy.pathing.steer()
 		if dir != Vector2.ZERO:
@@ -58,8 +58,8 @@ func update(_delta: float) -> void:
 			enemy.stop()
 		return
 
-	# En alcance: se planta y cura. Curar inmoviliza, igual que defender, para
-	# que tenga un coste y se le pueda castigar.
+	# In range: it plants itself and heals. Healing immobilizes, like defending, so
+	# it has a cost and can be punished.
 	enemy.face_towards(_paciente.global_position)
 	enemy.stop()
 	var antes: float = _paciente.health

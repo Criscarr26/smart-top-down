@@ -1,29 +1,29 @@
 class_name WaveDirector
 extends RefCounted
-## Dirige las oleadas de la partida jugable: que aparece, cuando y cuanto.
+## Directs the waves of the playable match: what appears, when and how much.
 ##
-## DISENO DE LA CURVA. Las cinco primeras oleadas estan escritas a mano porque
-## son las que ensenan el juego, y cada una introduce exactamente UN concepto:
-##   1  solo perseguidores        -> aprender a moverse y golpear
-##   2  aparece la torreta        -> aprender a usar las paredes como cobertura
-##   3  aparece el kiter          -> aprender a acorralar en vez de perseguir
-##   4  aparece el sanador        -> aprender a priorizar objetivos
-##   5  todos juntos              -> examen de lo anterior
-## De la sexta en adelante la composicion se calcula con una formula, para que el
-## modo no tenga final artificial. Meter al sanador en la oleada 1 seria mas
-## "dificil" y peor: el jugador no tendria como saber por que no muere nadie.
+## CURVE DESIGN. The first five waves are written by hand because
+## they are the ones that teach the game, and each one introduces exactly ONE concept:
+##   1  chasers only              -> learn to move and strike
+##   2  the turret appears        -> learn to use walls as cover
+##   3  the kiter appears         -> learn to corner instead of chase
+##   4  the healer appears        -> learn to prioritize targets
+##   5  all together              -> test of everything before
+## From the sixth on, the composition is computed with a formula, so the
+## mode has no artificial ending. Putting the healer in wave 1 would be more
+## "difficult" and worse: the player would have no way to know why nobody dies.
 ##
-## Avanza por TICKS de simulacion, como todo lo demas.
+## It advances by simulation TICKS, like everything else.
 
 signal oleada_empezo(numero: int, composicion: Dictionary)
 signal oleada_limpiada(numero: int)
 signal cuenta_atras(ticks_restantes: int)
 
-## Pausa entre oleadas, para leer los bonus y recolocarse.
+## Pause between waves, to read the bonuses and reposition.
 const DESCANSO_TICKS := 210              # 3.5 s
-## Techo de enemigos vivos a la vez. Por encima de ~12 el nivel deja de tener
-## huecos por los que moverse y la dificultad viene del amontonamiento, no del
-## diseno.
+## Cap on enemies alive at once. Above ~12 the level stops having
+## gaps to move through and the difficulty comes from crowding, not from
+## design.
 const MAX_SIMULTANEOS := 12
 
 const OLEADAS_DISENADAS := [
@@ -46,8 +46,8 @@ func _init(p_arena: Arena) -> void:
 	arena = p_arena
 
 
-## Composicion de una oleada (1-indexada). Las disenadas salen de la tabla; a
-## partir de ahi, formula.
+## Composition of a wave (1-indexed). The designed ones come from the table; from
+## there on, the formula.
 static func composicion(numero: int) -> Dictionary:
 	if numero <= OLEADAS_DISENADAS.size():
 		return (OLEADAS_DISENADAS[numero - 1] as Dictionary).duplicate()
@@ -58,9 +58,9 @@ static func composicion(numero: int) -> Dictionary:
 		"C": 1 + int(n / 4),
 		"D": mini(3, 1 + int(n / 5)),
 	}
-	# Recorte al techo, quitando primero de los mas abundantes para no borrar la
-	# variedad: una oleada de doce perseguidores es mas facil y menos
-	# interesante que una de seis tipos mezclados.
+	# Trim to the cap, removing first from the most numerous so the variety is not
+	# erased: a wave of twelve chasers is easier and less
+	# interesting than one with six mixed types.
 	while _total(out) > MAX_SIMULTANEOS:
 		var mayor := "A"
 		for k in out:
@@ -98,7 +98,7 @@ func empezar() -> void:
 	_lanzar_siguiente()
 
 
-## Un tick de simulacion. Devuelve true si acaba de limpiarse una oleada.
+## One simulation tick. Returns true if a wave was just cleared.
 func tick(posicion_jugador: Vector2) -> bool:
 	if not activa:
 		return false
@@ -113,7 +113,7 @@ func tick(posicion_jugador: Vector2) -> bool:
 	if vivos() > 0:
 		return false
 
-	# Oleada limpia: se anuncia y empieza el descanso.
+	# Wave cleared: it is announced and the break starts.
 	oleada_limpiada.emit(oleada)
 	_ticks_descanso = DESCANSO_TICKS
 	return true
@@ -136,7 +136,7 @@ func detener() -> void:
 	_vivos_de_la_oleada.clear()
 
 
-## Descripcion corta de la composicion, para el cartel de la oleada.
+## Short description of the composition, for the wave banner.
 static func describir(comp: Dictionary) -> String:
 	var partes: Array = []
 	for k in ["A", "B", "C", "D"]:

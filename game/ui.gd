@@ -1,14 +1,14 @@
 class_name UI
 extends RefCounted
-## Lenguaje visual unico del proyecto: paleta, tipografia, espaciado y fabricas
-## de controles.
+## The project's single visual language: palette, typography, spacing and control
+## factories.
 ##
-## Antes cada pantalla declaraba sus propios Color(0.09, 0.08, 0.12) y montaba
-## sus botones a mano. Con tres pantallas eso ya eran tres paletas que se
-## parecian pero no coincidian, y cualquier ajuste habia que hacerlo tres veces.
-## Todo lo que se ve sale de aqui.
+## Before, each screen declared its own Color(0.09, 0.08, 0.12) and built
+## its buttons by hand. With three screens that already meant three palettes that
+## looked alike but did not match, and any adjustment had to be made three times.
+## Everything that is seen comes from here.
 
-# --- Paleta ------------------------------------------------------------------
+# --- Palette -----------------------------------------------------------------
 const FONDO := Color(0.055, 0.055, 0.075)
 const PANEL := Color(0.095, 0.095, 0.125)
 const PANEL_ALTO := Color(0.13, 0.13, 0.17)
@@ -17,14 +17,14 @@ const TEXTO := Color(0.90, 0.90, 0.94)
 const TENUE := Color(0.56, 0.56, 0.65)
 const APAGADO := Color(0.36, 0.36, 0.44)
 
-const ACENTO := Color(0.30, 0.80, 0.95)      ## azul: informacion, seleccion
-const EXITO := Color(0.35, 0.90, 0.55)       ## verde: bien, mejor, victoria
-const AVISO := Color(0.98, 0.72, 0.28)       ## ambar: cuidado, medio
-const PELIGRO := Color(0.95, 0.36, 0.36)     ## rojo: mal, dano, derrota
-const VIOLETA := Color(0.68, 0.52, 0.95)     ## secundario para graficas
+const ACENTO := Color(0.30, 0.80, 0.95)      ## blue: information, selection
+const EXITO := Color(0.35, 0.90, 0.55)       ## green: good, better, victory
+const AVISO := Color(0.98, 0.72, 0.28)       ## amber: caution, medium
+const PELIGRO := Color(0.95, 0.36, 0.36)     ## red: bad, damage, defeat
+const VIOLETA := Color(0.68, 0.52, 0.95)     ## secondary for charts
 
-## Colores de los actores. Fuente unica: antes estaban repetidos en el menu, en
-## la leyenda del entrenamiento y en cada EnemyProfile.
+## Actor colors. Single source: before, they were repeated in the menu, in
+## the training legend and in each EnemyProfile.
 const COLOR_JUGADOR := Color(0.35, 0.85, 0.95)
 const COLOR_AGENTE := Color(0.55, 0.95, 0.60)
 const COLOR_A := Color(0.87, 0.30, 0.26)
@@ -32,7 +32,7 @@ const COLOR_B := Color(0.36, 0.55, 0.92)
 const COLOR_C := Color(0.93, 0.72, 0.24)
 const COLOR_D := Color(0.85, 0.45, 0.85)
 
-# --- Tipografia y ritmo -------------------------------------------------------
+# --- Typography and rhythm ----------------------------------------------------
 const T_TITULO := 30
 const T_SECCION := 15
 const T_CUERPO := 13
@@ -55,7 +55,7 @@ static func color_actor(type_id: String) -> Color:
 
 
 # =============================================================================
-# Fabricas de controles
+# Control factories
 # =============================================================================
 
 static func etiqueta(texto: String, tam: int = T_CUERPO, color: Color = TEXTO,
@@ -121,7 +121,7 @@ static func _caja(relleno: Color, borde: Color) -> StyleBoxFlat:
 	return sb
 
 
-## Contenedor con fondo y borde, el ladrillo de todos los paneles.
+## Container with background and border, the building block of every panel.
 static func panel(titulo_texto: String = "") -> VBoxContainer:
 	var marco := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -140,8 +140,8 @@ static func panel(titulo_texto: String = "") -> VBoxContainer:
 	marco.add_child(col)
 	if titulo_texto != "":
 		col.add_child(seccion(titulo_texto))
-	# El llamante recibe la COLUMNA, no el marco: asi solo tiene que anadir
-	# hijos. El marco se recupera con .get_parent() cuando hace falta.
+	# The caller receives the COLUMN, not the frame: that way it only has to add
+	# children. The frame is retrieved with .get_parent() when needed.
 	return col
 
 
@@ -173,7 +173,7 @@ static func opciones(items: Array, seleccion: int) -> OptionButton:
 
 
 # =============================================================================
-# Primitivas de dibujado, compartidas por HUD, dashboard y minimapa
+# Drawing primitives, shared by the HUD, dashboard and minimap
 # =============================================================================
 
 static func caja_dibujada(c: CanvasItem, rect: Rect2, relleno: Color = PANEL,
@@ -182,7 +182,7 @@ static func caja_dibujada(c: CanvasItem, rect: Rect2, relleno: Color = PANEL,
 	c.draw_rect(rect, borde, false, 1.0)
 
 
-## Barra con etiqueta a la izquierda y valor a la derecha, ambos dentro.
+## Bar with a label on the left and a value on the right, both inside.
 static func barra(c: CanvasItem, pos: Vector2, ancho: float, alto: float,
 		fraccion: float, color: Color, izquierda: String = "",
 		derecha: String = "") -> void:
@@ -205,7 +205,7 @@ static func texto_dibujado(c: CanvasItem, pos: Vector2, texto: String,
 	c.draw_string(ThemeDB.fallback_font, pos, texto, alineacion, -1, tam, color)
 
 
-## Formatea segundos como m:ss.
+## Formats seconds as m:ss.
 static func reloj(segundos: float) -> String:
 	var s := int(maxf(0.0, segundos))
 	return "%d:%02d" % [s / 60, s % 60]
